@@ -2,7 +2,7 @@
 
 Results against the design are as welcome as results for it.
 
-1. Pick something from [TASKS.md](TASKS.md), or open an issue describing what you want to try.
+1. Pick something from [TASKS.md](TASKS.md) or the [issues](https://github.com/weowneachother/dl-sim/issues), or open an issue describing what you want to try. Questions are welcome in the [Telegram group](https://t.me/weowneachother).
 2. Run `cargo test` before you open a pull request.
 3. Keep pull requests to one thing.
 
