@@ -1,11 +1,12 @@
-//! Economía completa (SIM_ECONOMIA.md): hogares, comercios por rubro, gobierno y sector externo, calibrada con
-//! datos reales (E1–E4). Cada pago es un `EXCHANGE`; la utilidad declarada se reparte en cascada (§8b.2) y se
-//! compara contra la misma economía sin DL (la utilidad va entera al dueño).
+//! Full economy (SIM_ECONOMIA.md): households, firms by sector, government and external sector, calibrated with real
+//! data (E1–E4). Each payment is an `EXCHANGE`; declared profit is distributed in a cascade (§8b.2) and compared
+//! against the same economy without DL (all the profit goes to the owner).
 //!
-//! Uso: `economia scenarios/tuvalu.toml [--trace]` → `runs/<name>/xmin<X>_xag<Y>.json` (serie de indicadores) y `.csv`.
-//! Con `--trace` escribe además `<archivo>.trace.json`: una traza compacta para el visor `viewer/index.html` con flujos
-//! agregados por clase (hogares por decil, comercios por rubro, gobierno, sector externo), propiedad agregada, una
-//! muestra de eventos, cuentas seguidas con nombre e instantáneas del grafo `W` agregado (ver `Tracer`).
+//! Usage: `economia scenarios/tuvalu.toml [--trace]` → `runs/<name>/xmin<X>_xag<Y>.json` (series of indicators) and
+//! `.csv`. With `--trace` it also writes `<file>.trace.json`: a compact trace for the viewer `viewer/index.html` with
+//! flows aggregated by class (households by decile, firms by sector, government, external sector), aggregate
+//! ownership, a sample of events, named accounts that are followed, and snapshots of the aggregate `W` graph (see
+//! `Tracer`).
 
 use std::{collections::HashMap, fmt::Write as _, fs, path::PathBuf, time::Instant};
 
@@ -28,54 +29,60 @@ struct Scenario {
     dl: Dl,
     #[serde(default)]
     attack: Attack,
-    /// Adopción endógena (Granovetter sobre la red de compras y empleo). Sin esta sección, todos usan DL desde el día 1.
+    /// Endogenous adoption (Granovetter on the network of purchases and employment). Without this section, everyone
+    /// uses DL from day 1.
     adopt: Option<Adopt>,
     sweep: Sweep,
 }
 
 #[derive(Deserialize, Clone)]
 struct Adopt {
-    /// Fracción inicial de adultos y de comercios que usan DL.
+    /// Initial fraction of adults and of firms that use DL.
     p0: f64,
     #[serde(default)]
     biz0: f64,
-    /// El gobierno usa DL desde el inicio (paga sueldos y compra por DL).
+    /// The government uses DL from the start (pays wages and buys through DL).
     #[serde(default)]
     gov: bool,
-    /// Si no arranca adoptando, el gobierno adopta cuando esta fracción de adultos ya usa DL.
+    /// If it does not start out adopted, the government adopts when this fraction of adults already uses DL.
     #[serde(default = "half")]
     gov_theta: f64,
-    /// Un comprador con DL elige un comercio con DL `pref` veces más que uno sin DL.
+    /// A buyer with DL chooses a firm with DL `pref` times more than one without DL.
     #[serde(default = "one")]
     pref: f64,
-    /// Umbral de cada cuenta ~ U(theta_min, theta_max): adopta cuando esa fracción de su red (compras, ventas o empleados) usa DL.
+    /// Threshold of each account ~ U(theta_min, theta_max): it adopts when that fraction of its network (purchases,
+    /// sales or employees) uses DL.
     #[serde(default = "half")]
     theta_max: f64,
-    /// Piso del umbral: el umbral es U(theta_min, theta_max). Con piso 0 siempre hay alguien que adopta con casi nada.
+    /// Floor of the threshold: the threshold is U(theta_min, theta_max). With floor 0 there is always someone who
+    /// adopts with almost nothing.
     #[serde(default)]
     theta_min: f64,
-    /// Corrimiento del umbral por rango de ingreso: el adulto más rico suma `rich_resist/2`, el más pobre lo resta.
+    /// Shift of the threshold by income rank: the richest adult adds `rich_resist/2`, the poorest subtracts it.
     #[serde(default)]
     rich_resist: f64,
-    /// Si el empleador usa DL, el sueldo llega a la dirección de distribución del empleado: adopta sin decidir.
+    /// If the employer uses DL, the wage arrives at the employee's distribution address: they adopt without deciding.
     #[serde(default = "yes")]
     payroll_norm: bool,
-    /// Cada cuántos días se revisan las decisiones.
+    /// How often, in days, decisions are reviewed.
     #[serde(default = "thirty")]
     every: usize,
-    /// Adopción espontánea (innovación de Bass): probabilidad anual de que una cuenta sin DL adopte por su cuenta.
+    /// Spontaneous adoption (Bass innovation): annual probability that an account without DL adopts on its own.
     #[serde(default)]
     spont: f64,
-    /// Imitación de Bass: la probabilidad anual de adoptar espontáneamente sube en `imitate × fracción de adultos con DL`.
+    /// Bass imitation: the annual probability of adopting spontaneously rises by `imitate × fraction of adults with
+    /// DL`.
     #[serde(default)]
     imitate: f64,
-    /// Mercado potencial de Bass: solo esta fracción de cuentas adopta por innovación o imitación; el resto, solo por su red.
+    /// Bass potential market: only this fraction of accounts adopts by innovation or imitation; the rest, only
+    /// through their network.
     #[serde(default = "one")]
     market: f64,
-    /// Salida con histéresis: quien usa DL lo deja si la fracción de su red con DL cae bajo `exit * umbral`. 0 = nunca sale.
+    /// Exit with hysteresis: whoever uses DL leaves it if the fraction of their network with DL falls below `exit *
+    /// threshold`. 0 = never leaves.
     #[serde(default)]
     exit: f64,
-    /// Evento de política (tipo El Salvador 2021): ese día el gobierno adopta y entra un empujón de adultos y comercios.
+    /// Policy event (El Salvador 2021 type): on that day the government adopts and a push of adults and firms enters.
     #[serde(default)]
     shock_day: Option<usize>,
     #[serde(default)]
@@ -88,14 +95,15 @@ struct Adopt {
 struct Pop {
     households: usize,
     household_size_mean: f64,
-    /// Escala todo (hogares, empleos, comercios y montos agregados) para pruebas chicas con la misma estructura.
+    /// Scales everything (households, jobs, firms and aggregate amounts) for small tests with the same structure.
     #[serde(default = "one")]
     scale: f64,
-    /// Fracción de cada hogar con 15 años o más: cada adulto es una cuenta.
+    /// Fraction of each household aged 15 or over: each adult is an account.
     adults_share: f64,
 }
 
-/// Ingresos que entran desde afuera, en AUD por año. Los del gobierno se usan para calibrar, no para el reparto.
+/// Income entering from outside, in AUD per year. The government's items are used for calibration, not for the
+/// distribution.
 #[allow(dead_code)]
 #[derive(Deserialize)]
 struct External {
@@ -113,26 +121,27 @@ struct Gov {
     wage_mean: f64,
     #[serde(default = "sigma_wage")]
     wage_sigma: f64,
-    /// Transferencias a hogares (pensiones, becas), AUD/año, repartidas por hogar.
+    /// Transfers to households (pensions, scholarships), AUD/year, distributed per household.
     transfers: f64,
-    /// Compras del gobierno a comercios locales, AUD/año, según `Kind::gov_share`.
+    /// Government purchases from local firms, AUD/year, according to `Kind::gov_share`.
     purchases: f64,
 }
 
 #[derive(Deserialize)]
 struct Households {
-    /// Fracción del ingreso monetario que se gasta en comercios locales.
+    /// Fraction of monetary income that is spent at local firms.
     consume_rate: f64,
     purchases_per_adult_day: f64,
-    /// Producción propia (pesca, pulaka), AUD por persona y año. No pasa por DL; cuenta igual en ambos ingresos.
+    /// Own production (fishing, pulaka), AUD per person per year. It does not go through DL; it counts equally in
+    /// both incomes.
     subsistence_per_capita: f64,
-    /// Renta imputada de vivienda propia, AUD por persona y año (HIES: ~14% del ingreso). Igual en ambos ingresos.
+    /// Imputed rent of owner-occupied housing, AUD per person per year (HIES: ~14% of income). Equal in both incomes.
     #[serde(default)]
     imputed_rent_per_capita: f64,
-    /// Los dueños de comercios privados salen del `owner_pool` más rico de los adultos.
+    /// The owners of private firms come from the richest `owner_pool` of adults.
     owner_pool: f64,
-    /// Fracción del sueldo que cada persona hace entrar a su dirección de distribución (§8b.1): se reparte por `W[·][a]`
-    /// igual que la utilidad de un comercio. 0 = solo reparten los comercios.
+    /// Fraction of the wage that each person routes into their distribution address (§8b.1): it is distributed by
+    /// `W[·][a]` just like the profit of a firm. 0 = only firms distribute.
     #[serde(default)]
     wage_dist: f64,
 }
@@ -146,13 +155,13 @@ struct Kind {
     public: bool,
     employees: usize,
     wage_mean: f64,
-    /// Participación en el gasto de los hogares.
+    /// Share of household spending.
     spend_share: f64,
     #[serde(default)]
     gov_share: f64,
-    /// Utilidad declarada sobre ventas (§8b.1).
+    /// Declared profit over sales (§8b.1).
     margin: f64,
-    /// Fracción de las ventas que se paga a proveedores del exterior.
+    /// Fraction of sales that is paid to suppliers abroad.
     import_share: f64,
     #[serde(default = "one")]
     popularity_sigma: f64,
@@ -163,23 +172,24 @@ struct Kind {
 #[derive(Deserialize)]
 struct Dl {
     dust_min: i64,
-    /// Margen que declaran los proveedores externos sobre lo que venden en el país.
+    /// Margin that external suppliers declare on what they sell in the country.
     ext_margin: f64,
     #[serde(default = "max_hops")]
     max_hops: usize,
-    /// Reserva de autopropiedad (fracción de U) con que se crean las cuentas locales y externas (§3.4; Q27 aprobada:
-    /// 0,5 por defecto en la wallet, igual para personas y negocios). 0 = sin reserva.
+    /// Self-ownership reserve (fraction of U) with which local and external accounts are created (§3.4; Q27 approved:
+    /// 0.5 by default in the wallet, the same for people and businesses). 0 = no reserve.
     #[serde(default)]
     reserve: f64,
-    /// Retorno normal r de Q27 (§8b.1): utilidad declarada = utilidad − r·K; r·K queda entero en el dueño. 0 = se
-    /// declara la utilidad contable.
+    /// Normal return r of Q27 (§8b.1): declared profit = profit − r·K; r·K stays entirely with the owner. 0 = the
+    /// accounting profit is declared.
     #[serde(default)]
     rk: f64,
-    /// K / ventas anuales de cada comercio, para r·K. [EST] economia.rs no modela capital.
+    /// K / annual sales of each firm, for r·K. [EST] economia.rs does not model capital.
     #[serde(default = "capital_sales")]
     capital_sales: f64,
-    /// Lo que la cascada deja en la cuenta de un comercio (su autopropiedad, ≥ la reserva) es del dueño, o del
-    /// gobierno si la empresa es pública. Sin esto se pierde (antes ~3,5% de lo declarado; con reserva 50% es ≥ la mitad).
+    /// What the cascade leaves in a firm's account (its self-ownership, ≥ the reserve) belongs to the owner, or to
+    /// the government if the company is public. Without this it is lost (before, ~3.5% of what was declared; with a
+    /// 50% reserve it is ≥ half).
     #[serde(default)]
     self_to_owner: bool,
 }
@@ -190,12 +200,12 @@ struct Attack {
     sybils: usize,
     #[serde(default)]
     sybil_day: usize,
-    /// Fracción de comercios privados que evaden `evade` de su utilidad.
+    /// Fraction of private firms that evade `evade` of their profit.
     #[serde(default)]
     evaders: f64,
     #[serde(default)]
     evade: f64,
-    /// Probabilidad de que una venta evadida se denuncie (§8c.3).
+    /// Probability that an evaded sale is reported (§8c.3).
     #[serde(default)]
     report: f64,
     #[serde(default = "ten")]
@@ -206,7 +216,7 @@ struct Attack {
 struct Sweep {
     x_min: Vec<f64>,
     x_ag: Vec<f64>,
-    /// Semillas extra (pareadas: la misma semilla da la misma economía en cada variante). Vacío = solo `seed`.
+    /// Extra seeds (paired: the same seed gives the same economy in each variant). Empty = only `seed`.
     #[serde(default)]
     seeds: Vec<u64>,
 }
@@ -242,9 +252,9 @@ fn to_x(f: f64) -> i64 {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let path = args.iter().find(|a| !a.starts_with("--")).expect("uso: economia <escenario.toml> [--trace]").clone();
+    let path = args.iter().find(|a| !a.starts_with("--")).expect("usage: economia <scenario.toml> [--trace]").clone();
     let trace = args.iter().any(|a| a == "--trace");
-    let mut sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("leer escenario")).expect("TOML válido");
+    let mut sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
     let k = sc.pop.scale;
     if k != 1.0 {
         let n = |x: usize| ((x as f64 * k).round() as usize).max(1);
@@ -268,7 +278,7 @@ fn main() {
             jobs.extend(seeds.iter().map(|&z| (a, b, z)));
         }
     }
-    // Una corrida por hilo disponible a la vez.
+    // One run per available thread at a time.
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let queue = std::sync::Mutex::new(jobs);
     std::thread::scope(|scope| {
@@ -280,18 +290,18 @@ fn main() {
                 let tag = if multi { format!("_s{seed}") } else { String::new() };
                 let file = out_dir.join(format!("xmin{x_min}_xag{x_ag}{tag}"));
                 run(sc, x_min, x_ag, seed, &file, trace);
-                eprintln!("{} listo en {:.1}s", file.display(), t.elapsed().as_secs_f64());
+                eprintln!("{} done in {:.1}s", file.display(), t.elapsed().as_secs_f64());
             });
         }
     });
 }
 
-// ---------- Agentes ----------
+// ---------- Agents ----------
 
 struct Adult {
     id: AccountId,
     hh: usize,
-    /// AUD por año.
+    /// AUD per year.
     wage: f64,
     employer: Option<AccountId>,
 }
@@ -299,7 +309,7 @@ struct Adult {
 struct Biz {
     id: AccountId,
     kind: usize,
-    owner: Option<usize>, // índice de adulto; None = empresa pública (dueño: gobierno)
+    owner: Option<usize>, // adult index; None = public company (owner: government)
     evade: f64,
 }
 
@@ -320,7 +330,7 @@ fn poisson(rng: &mut ChaCha8Rng, l: f64) -> usize {
     k
 }
 
-/// Elige un comercio del rubro por popularidad; un comprador con DL rechaza uno sin DL con prob. 1 − 1/pref.
+/// Chooses a firm in the sector by popularity; a buyer with DL rejects one without DL with prob. 1 − 1/pref.
 fn choose(rng: &mut ChaCha8Rng, ids: &[usize], cum: &[f64], biz: &[Biz], on: &[bool], buyer_on: bool, ad: &Option<Adopt>) -> usize {
     let pref = ad.as_ref().map_or(1.0, |a| a.pref);
     loop {
@@ -341,14 +351,14 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
     let mut s = State::new(Params { x_min: to_x(x_min), dust_min: sc.dl.dust_min, min_per_relation: true, reserve_max: U / 2 });
     let x_ag = to_x(x_ag);
     let ex = |s: &mut State, a: AccountId, b: AccountId, x: i64| {
-        s.exchange(a, b, x, x).expect("intercambio válido");
+        s.exchange(a, b, x, x).expect("valid exchange");
     };
 
-    // Cuentas: 0 génesis, 1 gobierno, 2..=6 externos de ingreso, luego un proveedor externo por rubro.
-    // Todas salvo la génesis y los Sybils nacen con la reserva de `dl.reserve` (§3.4).
+    // Accounts: 0 genesis, 1 government, 2..=6 external income sources, then one external supplier per sector. All
+    // except genesis and the Sybils are born with the reserve of `dl.reserve` (§3.4).
     let res_u = (sc.dl.reserve * U as f64).round() as i64;
-    let mk = |s: &mut State| s.create_account_with_reserve(res_u).expect("reserva dentro de ρ_max");
-    let genesis: AccountId = 0; // la crea `State::new`
+    let mk = |s: &mut State| s.create_account_with_reserve(res_u).expect("reserve within ρ_max");
+    let genesis: AccountId = 0; // created by `State::new`
     let gov = mk(&mut s);
     let fishing = mk(&mut s);
     let dottv = mk(&mut s);
@@ -359,7 +369,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
     let n_ext = 5 + suppliers.len();
     let is_ext = |i: AccountId| (fishing..fishing + n_ext as AccountId).contains(&i);
 
-    // Hogares y adultos.
+    // Households and adults.
     let mut hh_size = Vec::with_capacity(sc.pop.households);
     let mut hh_adults: Vec<Vec<usize>> = Vec::new();
     let mut adults: Vec<Adult> = Vec::new();
@@ -375,7 +385,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         hh_adults.push(members);
     }
 
-    // Comercios, con popularidad lognormal dentro de cada rubro.
+    // Firms, with lognormal popularity within each sector.
     let mut biz: Vec<Biz> = Vec::new();
     let mut by_kind: Vec<Vec<usize>> = vec![Vec::new(); sc.kinds.len()];
     let mut pop_cum: Vec<Vec<f64>> = vec![Vec::new(); sc.kinds.len()];
@@ -389,7 +399,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         }
     }
 
-    // Empleo: gobierno y luego cada rubro, entre adultos sin trabajo.
+    // Employment: government and then each sector, among adults without a job.
     let mut free: Vec<usize> = (0..adults.len()).collect();
     for i in (1..free.len()).rev() {
         free.swap(i, rng.random_range(0..=i));
@@ -411,7 +421,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         }
     }
 
-    // Ingresos no salariales por hogar (AUD/año): remesas, transferencias y subsistencia.
+    // Non-wage income per household (AUD/year): remittances, transfers and subsistence.
     let n_hh = sc.pop.households;
     let mut remit = vec![0.0; n_hh];
     let receivers: Vec<usize> = (0..n_hh).filter(|_| rng.random::<f64>() < sc.ext.remittance_household_share).collect();
@@ -423,7 +433,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
     let transfer = sc.gov.transfers / n_hh as f64;
     let subsist: Vec<f64> = hh_size.iter().map(|&z| z * (sc.hh.subsistence_per_capita + sc.hh.imputed_rent_per_capita)).collect();
 
-    // Dueños de comercios privados: del `owner_pool` de adultos con más salario + remesa.
+    // Owners of private firms: from the `owner_pool` of adults with the most wage + remittance.
     let mut rich: Vec<usize> = (0..adults.len()).collect();
     rich.sort_by(|&a, &b| {
         let v = |i: usize| adults[i].wage + remit[adults[i].hh] / hh_adults[adults[i].hh].len() as f64;
@@ -439,7 +449,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         }
     }
 
-    // Arranque (§3.3): la génesis intercambia con el gobierno, algunos comercios y algunos adultos.
+    // Bootstrap (§3.3): genesis exchanges with the government, some firms and some adults.
     ex(&mut s, genesis, gov, 0);
     for k in 0..by_kind.len() {
         if let Some(&b) = by_kind[k].first() {
@@ -450,7 +460,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         ex(&mut s, genesis, adults[k * 97 % adults.len()].id, 0);
     }
 
-    // Adopción: quién usa DL. Génesis, externos y Sybils siempre; el resto según `[adopt]`.
+    // Adoption: who uses DL. Genesis, external accounts and Sybils always; the rest according to `[adopt]`.
     let adopt = sc.adopt.clone();
     let mut on = vec![adopt.is_none(); s.len()];
     for i in 0..=(fishing as usize + n_ext - 1) {
@@ -483,10 +493,10 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
     let mut spend_all = vec![0.0f64; adults.len()];
     let mut sales_dl = vec![0.0f64; biz.len()];
     let mut sales_all = vec![0.0f64; biz.len()];
-    let mut wage_out = vec![0.0f64; adults.len()]; // sueldo que entró a la dirección de distribución en la ventana
+    let mut wage_out = vec![0.0f64; adults.len()]; // wage that entered the distribution address in the window
     let (mut vol_dl, mut vol_all) = (0.0f64, 0.0f64);
 
-    // Presupuesto diario de compra de cada adulto: gasto local del hogar repartido entre sus adultos.
+    // Daily purchase budget of each adult: the household's local spending split among its adults.
     let budget: Vec<f64> = adults
         .iter()
         .map(|a| {
@@ -505,14 +515,14 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         })
         .collect();
 
-    // Acumuladores de la ventana de muestreo.
+    // Accumulators of the sampling window.
     let n0 = s.len();
-    let mut profit = vec![0.0f64; n0]; // utilidad declarada por cuenta (entra a la cascada)
-    let mut profit_ema = vec![0.0f64; n0]; // AUD/año, para valuar unidades en la multa
-    let mut base_extra = vec![0.0f64; adults.len()]; // utilidad que sin DL va al dueño
-    let mut dl_extra = vec![0.0f64; adults.len()]; // utilidad evadida: va directo al dueño también con DL
-    let mut biz_profit = vec![0.0f64; biz.len()]; // utilidad de la ventana por comercio privado (contrafactual de reparto a empleados)
-    // Empleados de cada comercio, para el reparto de utilidades a trabajadores.
+    let mut profit = vec![0.0f64; n0]; // declared profit per account (enters the cascade)
+    let mut profit_ema = vec![0.0f64; n0]; // AUD/year, to value units in the fine
+    let mut base_extra = vec![0.0f64; adults.len()]; // profit that without DL goes to the owner
+    let mut dl_extra = vec![0.0f64; adults.len()]; // evaded profit: goes straight to the owner with DL too
+    let mut biz_profit = vec![0.0f64; biz.len()]; // profit in the window per private firm (counterfactual of sharing with employees)
+    // Employees of each firm, for profit sharing with workers.
     let mut staff: Vec<Vec<usize>> = vec![Vec::new(); biz.len()];
     {
         let ix: std::collections::HashMap<AccountId, usize> = biz.iter().enumerate().map(|(i, b)| (b.id, i)).collect();
@@ -544,7 +554,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             n_acc: s.len(),
         })
     });
-    let (mut soe_base, mut soe_direct) = (0.0f64, 0.0f64); // utilidad de empresas públicas: sin DL / directa al gobierno con DL
+    let (mut soe_base, mut soe_direct) = (0.0f64, 0.0f64); // profit of public companies: without DL / straight to the government with DL
     let (mut fines, mut gain) = (0.0f64, 0.0f64);
     let mut sybils: Vec<AccountId> = Vec::new();
     let mut attacker: Option<usize> = None;
@@ -555,7 +565,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
     let (mut t_buy, mut t_biz) = (0.0f64, 0.0f64);
 
     for day in 1..=sc.days {
-        // Pagos mensuales: sueldos, ingresos externos del gobierno, remesas y transferencias.
+        // Monthly payments: wages, external income of the government, remittances and transfers.
         if day % 30 == 1 {
             for a in &adults {
                 if let Some(e) = a.employer {
@@ -579,7 +589,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                 }
             }
         }
-        // Ataque Sybil (§3.3): un adulto crea cuentas que solo se avalan entre ellas.
+        // Sybil attack (§3.3): one adult creates accounts that only endorse each other.
         if sc.attack.sybils > 0 && day == sc.attack.sybil_day.max(1) {
             let a = rng.random_range(0..adults.len());
             attacker = Some(a);
@@ -600,7 +610,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         profit_ema.resize(s.len(), 0.0);
 
         let tp = Instant::now();
-        // Compras de los hogares.
+        // Household purchases.
         let mut sales = vec![0.0f64; biz.len()];
         let mut sales_n = vec![0u32; biz.len()];
         for (ai, a) in adults.iter().enumerate() {
@@ -635,7 +645,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                 }
             }
         }
-        // Compras del gobierno: tres por rubro y día.
+        // Government purchases: three per sector and day.
         let gov_total: f64 = sc.kinds.iter().enumerate().filter(|(k, _)| !by_kind[*k].is_empty()).map(|(_, kd)| kd.gov_share).sum();
         if gov_total > 0.0 {
             for (k, kd) in sc.kinds.iter().enumerate() {
@@ -665,10 +675,10 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                 }
             }
         }
-        // Sueldos que entran a la dirección de distribución de cada persona.
+        // Wages that enter each person's distribution address.
         if sc.hh.wage_dist > 0.0 {
             for (ai, a) in adults.iter().enumerate() {
-                // El sueldo llega a la dirección de distribución solo si empleado y empleador usan DL.
+                // The wage reaches the distribution address only if employee and employer use DL.
                 if on[a.id as usize] && a.employer.is_some_and(|e| on[e as usize]) {
                     let w = a.wage / 365.0 * sc.hh.wage_dist;
                     profit[a.id as usize] += w;
@@ -678,7 +688,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         }
         t_buy += tp.elapsed().as_secs_f64();
         let tp = Instant::now();
-        // Importaciones (semanales) y utilidad del día.
+        // Imports (weekly) and profit of the day.
         for (bi, b) in biz.iter().enumerate() {
             let kd = &sc.kinds[b.kind];
             if sales[bi] <= 0.0 {
@@ -694,9 +704,9 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             }
             let p = sales[bi] * kd.margin;
             profit_ema[b.id as usize] += (p * 365.0 - profit_ema[b.id as usize]) / 30.0;
-            // Comercio sin DL: toda la utilidad va al dueño en ambos escenarios.
+            // Firm without DL: all the profit goes to the owner in both scenarios.
             let evaded = if b_on { p * b.evade } else { p };
-            // Retorno normal r·K (Q27, §8b.1): queda entero en el dueño, fuera de la cascada.
+            // Normal return r·K (Q27, §8b.1): stays entirely with the owner, outside the cascade.
             let normal = if b_on { (sales[bi] * sc.dl.capital_sales * sc.dl.rk).min(p - evaded).max(0.0) } else { 0.0 };
             if b_on {
                 profit[b.id as usize] += p - evaded - normal;
@@ -713,7 +723,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                 let oc = b.owner.map_or(t.g, |o| t.cls_of(adults[o].id));
                 t.biz_day(bi, b.kind, sales[bi], imports, p, evaded, normal, b_on, oc);
             }
-            // Denuncias (§8c.3–§8c.5): multa = M · evadido · fracción denunciada · (1 − autopropiedad).
+            // Reports (§8c.3–§8c.5): fine = M · evaded · fraction reported · (1 − self-ownership).
             if b_on && evaded > 0.0 {
                 let selfw = s.holding(b.id, b.id).w as f64 / U as f64;
                 gain += evaded * (1.0 - selfw);
@@ -723,7 +733,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                     let fine = sc.attack.fine_m * evaded * (reported / n_ev.max(1.0)) * (1.0 - selfw);
                     let reporter = adults[rng.random_range(0..adults.len())].id;
                     let ema = &profit_ema;
-                    // Precio en µAUD por unidad: utilidad anual de la cuenta repartida en U unidades.
+                    // Price in µAUD per unit: annual profit of the account divided into U units.
                     let price = |j: AccountId| (ema.get(j as usize).copied().unwrap_or(0.0) * 1e6 / U as f64) as u128;
                     if let Ok(out) = s.collect_fine(b.id, reporter, (fine * 1e6) as u128, price) {
                         fines += out.collected as f64 / 1e6;
@@ -736,7 +746,8 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
         }
 
         t_biz += tp.elapsed().as_secs_f64();
-        // Decisiones de adopción: cada cuenta mira cuánto de su red ya usa DL; con `exit` > 0 también puede salir.
+        // Adoption decisions: each account looks at how much of its network already uses DL; with `exit` > 0 it can
+        // also leave.
         if let Some(ad) = adopt.as_ref().filter(|ad| day % ad.every == 0) {
             let staff_on = |bi: usize| {
                 let st = &staff[bi];
@@ -754,7 +765,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             for bi in 0..biz.len() {
                 let id = biz[bi].id as usize;
                 if on[id] {
-                    // Un comercio sin ventas en la ventana no sale por falta de datos.
+                    // A firm without sales in the window does not leave for lack of data.
                     if ad.exit > 0.0 && sales_all[bi] > 0.0 && net_b[bi] < ad.exit * theta_b[bi] {
                         on[id] = false;
                     }
@@ -790,13 +801,14 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             let tp = Instant::now();
             let span = (day + 1 - window_start) as f64;
             let annual = 365.0 / span;
-            // Cascada agregada (§8b.2): lineal, así que repartir la suma equivale a repartir cada ingreso.
+            // Aggregate cascade (§8b.2): linear, so distributing the sum is equivalent to distributing each income.
             let od = tr.as_ref().map(|t| cascade_od(&s, &profit, &t.src_of(s.len()), t.ns, sc.dl.max_hops));
             let kept = match (&od, &tr) {
                 (Some(od), Some(t)) => od.chunks(t.ns).map(|c| c.iter().sum()).collect(),
                 _ => cascade_all(&s, &profit, sc.dl.max_hops),
             };
-            // Autopropiedad del comercio: con `self_to_owner` es del dueño (o del gobierno si es pública).
+            // Self-ownership of the firm: with `self_to_owner` it belongs to the owner (or to the government if
+            // public).
             let mut own_self = vec![0.0f64; adults.len()];
             let mut gov_self = 0.0f64;
             if sc.dl.self_to_owner {
@@ -811,7 +823,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             let total: f64 = profit.iter().sum::<f64>().max(1e-9);
             let leak = (0..s.len()).filter(|&i| is_ext(i as AccountId)).map(|i| kept[i]).sum::<f64>() / total;
             let gov_kept = kept[gov as usize] / total;
-            // Ingreso anual por adulto: sueldo + utilidad (sin DL: la del dueño; con DL: la cascada).
+            // Annual income per adult: wage + profit (without DL: the owner's; with DL: the cascade).
             let mut inc_b = vec![0.0f64; adults.len()];
             let mut inc_d = vec![0.0f64; adults.len()];
             for (i, a) in adults.iter().enumerate() {
@@ -821,7 +833,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             if let Some(a) = attacker {
                 inc_d[a] += sybils.iter().map(|&y| kept[y as usize]).sum::<f64>() * annual;
             }
-            // Ingreso per cápita del hogar (como el HIES): adultos + remesas + transferencias + subsistencia.
+            // Per capita household income (like the HIES): adults + remittances + transfers + subsistence.
             let pc = |inc: &[f64]| -> Vec<f64> {
                 (0..n_hh)
                     .map(|h| (hh_adults[h].iter().map(|&i| inc[i]).sum::<f64>() + remit[h] + transfer + subsist[h]) / hh_size[h])
@@ -829,15 +841,16 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             };
             let (pb, pd) = (pc(&inc_b), pc(&inc_d));
             let (gb, gd, mb, md) = (gini(&pb), gini(&pd), median(&pb), median(&pd));
-            // Contrafactuales con el mismo monto movido M (LITERATURA_DESIGUALDAD.md §c): sobre los mismos flujos, válido
-            // porque el modelo v1 no tiene retroalimentación ingreso→consumo.
+            // Counterfactuals with the same amount moved M (LITERATURA_DESIGUALDAD.md §c): over the same flows, valid
+            // because model v1 has no income→consumption feedback.
             let moved = 0.5 * inc_b.iter().zip(&inc_d).map(|(b, d)| (d - b).abs()).sum::<f64>();
-            // Lo que cada adulto pone a repartir con DL: utilidad de sus comercios y la fracción de sueldo de `wage_dist`.
+            // What each adult puts up for distribution with DL: profit of their firms and the wage fraction of
+            // `wage_dist`.
             let dist_i: Vec<f64> = (0..adults.len()).map(|i| (base_extra[i] - dl_extra[i] + wage_out[i]).max(0.0) * annual).collect();
             let owners_total: f64 = dist_i.iter().sum();
             let m = moved.min(owners_total);
             let n_ad = adults.len() as f64;
-            // Quita M a quienes reparten con DL, en proporción a lo que reparten.
+            // Takes M from those who distribute with DL, in proportion to what they distribute.
             let take_owners = |v: &mut Vec<f64>| {
                 if owners_total > 0.0 {
                     for i in 0..v.len() {
@@ -845,18 +858,18 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                     }
                 }
             };
-            // 1. Dividendo ciudadano: impuesto a las utilidades, igual por adulto.
+            // 1. Citizen's dividend: tax on profits, equal per adult.
             let mut c_div = inc_b.clone();
             take_owners(&mut c_div);
             c_div.iter_mut().for_each(|x| *x += m / n_ad);
-            // 2. Impuesto progresivo sobre el exceso a la mediana, devuelto en suma fija.
+            // 2. Progressive tax on the excess over the median, returned as a lump sum.
             let mut c_tax = inc_b.clone();
             let med_a = median(&inc_b);
             let excess: f64 = inc_b.iter().map(|&x| (x - med_a).max(0.0)).sum::<f64>().max(1e-9);
             let rate = (m / excess).min(1.0);
             let refund = rate * excess / n_ad;
             c_tax.iter_mut().for_each(|x| *x += refund - (*x - med_a).max(0.0) * rate);
-            // 3. Reparto de utilidades a los empleados de cada comercio, por salario.
+            // 3. Profit sharing with the employees of each firm, by wage.
             let mut c_share = inc_b.clone();
             take_owners(&mut c_share);
             let bp: f64 = biz_profit.iter().sum::<f64>().max(1e-9);
@@ -873,13 +886,13 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                 }
             }
             c_share.iter_mut().for_each(|x| *x += undistributed / n_ad);
-            // 4. Cooperativa de consumo: devolución por gasto, sin transitividad.
+            // 4. Consumer cooperative: refund by spending, without transitivity.
             let mut c_coop = inc_b.clone();
             take_owners(&mut c_coop);
             let bsum: f64 = budget.iter().sum::<f64>().max(1e-9);
             c_coop.iter_mut().zip(&budget).for_each(|(x, b)| *x += m * b / bsum);
             let pcs: Vec<Vec<f64>> = [&c_div, &c_tax, &c_share, &c_coop].iter().map(|v| pc(v)).collect();
-            let pov = 0.5 * mb; // línea de pobreza relativa fija: 50% de la mediana sin DL
+            let pov = 0.5 * mb; // fixed relative poverty line: 50% of the median without DL
             let mjson = |v: &[f64]| metrics(v, pov);
             let ad_a = adults.iter().filter(|a| on[a.id as usize]).count() as f64 / adults.len() as f64;
             let ad_b = biz.iter().filter(|b| on[b.id as usize]).count() as f64 / biz.len() as f64;
@@ -895,7 +908,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
             let rt: f64 = r.iter().map(|&x| x as f64).sum::<f64>().max(1.0);
             let mut rs: Vec<f64> = r.iter().map(|&x| x as f64 / rt).collect();
             let gen_share = rs[genesis as usize];
-            // Reputación por grupo: personas, comercios, gobierno, externos.
+            // Reputation by group: people, firms, government, external accounts.
             let rep_p: f64 = adults.iter().map(|a| rs[a.id as usize]).sum();
             let rep_b: f64 = biz.iter().map(|b| rs[b.id as usize]).sum();
             let rep_g = rs[gov as usize];
@@ -976,7 +989,7 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
                 gini(&pcs[2]),
                 gini(&pcs[3])
             );
-            eprintln!("{}: día {day}, nnz {nnz}, {secs:.0}s (compras {t_buy:.1}s, comercios {t_biz:.1}s, cascada {t_cas:.1}s, reputación {t_rep:.1}s)", file.display());
+            eprintln!("{}: day {day}, nnz {nnz}, {secs:.0}s (purchases {t_buy:.1}s, firms {t_biz:.1}s, cascade {t_cas:.1}s, reputation {t_rep:.1}s)", file.display());
             (t_buy, t_biz) = (0.0, 0.0);
             profit.iter_mut().for_each(|p| *p = 0.0);
             base_extra.iter_mut().for_each(|p| *p = 0.0);
@@ -1005,8 +1018,8 @@ fn run(sc: &Scenario, x_min: f64, x_ag: f64, seed: u64, file: &PathBuf, trace: b
     }
 }
 
-/// Reparto en cascada en flotante de todos los ingresos a la vez: cada cuenta se queda su autopropiedad y pasa el
-/// resto a sus dueños según `W[·][j]`, hasta que lo que circula sea < 10⁻⁹ del total o se agoten los saltos.
+/// Floating-point cascade distribution of all incomes at once: each account keeps its self-ownership and passes the
+/// rest to its owners according to `W[·][j]`, until what circulates is < 10⁻⁹ of the total or the hops run out.
 fn cascade_all(s: &State, income: &[f64], max_hops: usize) -> Vec<f64> {
     let n = s.len();
     let mut kept = vec![0.0f64; n];
@@ -1018,7 +1031,7 @@ fn cascade_all(s: &State, income: &[f64], max_hops: usize) -> Vec<f64> {
     let u = U as f64;
     for _ in 0..max_hops {
         let mut next = vec![0.0f64; n];
-        // `holdings` está por tenedor: W[i][j] lleva lo que entra a j hacia i.
+        // `holdings` is per holder: W[i][j] carries what enters j towards i.
         for (i, acc) in s.accounts.iter().enumerate() {
             for (&j, h) in &acc.holdings {
                 let fj = f[j as usize];
@@ -1038,7 +1051,7 @@ fn cascade_all(s: &State, income: &[f64], max_hops: usize) -> Vec<f64> {
             break;
         }
     }
-    // Lo que sigue circulando queda donde está (ciclos sin autopropiedad, Q9).
+    // What is still circulating stays where it is (cycles without self-ownership, Q9).
     for i in 0..n {
         kept[i] += f[i];
     }
@@ -1063,7 +1076,7 @@ fn median(v: &[f64]) -> f64 {
     x[x.len() / 2]
 }
 
-/// Métricas de desigualdad (LITERATURA_DESIGUALDAD.md §b) sobre ingreso per cápita, como objeto JSON.
+/// Inequality metrics (LITERATURA_DESIGUALDAD.md §b) on per capita income, as a JSON object.
 fn metrics(v: &[f64], pov_line: f64) -> String {
     let mut x = v.to_vec();
     x.sort_unstable_by(f64::total_cmp);
@@ -1072,7 +1085,7 @@ fn metrics(v: &[f64], pov_line: f64) -> String {
     let mean = sum / n as f64;
     let share = |a: f64, b: f64| x[(a * n as f64) as usize..((b * n as f64) as usize).min(n)].iter().sum::<f64>() / sum;
     let (b20, b40, t10, t1) = (share(0.0, 0.2), share(0.0, 0.4), share(0.9, 1.0), share(0.99, 1.0));
-    // Atkinson ε=1: 1 − media geométrica / media.
+    // Atkinson ε=1: 1 − geometric mean / mean.
     let geo = (x.iter().map(|&y| y.max(1.0).ln()).sum::<f64>() / n as f64).exp();
     // Theil T.
     let theil = x.iter().filter(|&&y| y > 0.0).map(|&y| y / mean * (y / mean).ln()).sum::<f64>() / n as f64;
@@ -1086,11 +1099,12 @@ fn metrics(v: &[f64], pov_line: f64) -> String {
     )
 }
 
-// ---------- Traza para el visor (viewer/index.html) ----------
+// ---------- Trace for the viewer (viewer/index.html) ----------
 //
-// Clases: D1..D10 (hogares por decil de ingreso per cápita sin utilidades, fijo al inicio), un rubro por `kind`,
-// G (gobierno), X (sector externo: ingresos y proveedores) y O (génesis y Sybils). Fuentes de la cascada: cada rubro,
-// X (margen de proveedores), G, P (sueldos con `wage_dist`) y O. Montos de la ventana salvo que diga anual.
+// Classes: D1..D10 (households by decile of per capita income without profits, fixed at the start), one sector per
+// `kind`, G (government), X (external sector: income and suppliers) and O (genesis and Sybils). Sources of the
+// cascade: each sector, X (margin of suppliers), G, P (wages with `wage_dist`) and O. Amounts are for the window
+// unless marked annual.
 
 struct TraceSetup<'a> {
     sc: &'a Scenario,
@@ -1194,7 +1208,7 @@ struct Tracer {
     meta: String,
 }
 
-/// Número compacto para JSON: enteros desde 100, si no 4 decimales sin ceros de cola.
+/// Compact number for JSON: integers from 100 up, otherwise 4 decimals without trailing zeros.
 fn jn(x: f64) -> String {
     if !x.is_finite() {
         return "0".into();
@@ -1227,7 +1241,7 @@ impl Tracer {
         let b0 = t.biz[0].id;
         let (na, nb) = (t.adults.len(), t.biz.len());
         let n_hh = t.hh_size.len();
-        // Decil de cada hogar por ingreso per cápita antes de utilidades.
+        // Decile of each household by per capita income before profits.
         let pre: Vec<f64> = (0..n_hh)
             .map(|h| (t.hh_adults[h].iter().map(|&i| t.adults[i].wage).sum::<f64>() + t.remit[h] + t.transfer + t.subsist[h]) / t.hh_size[h])
             .collect();
@@ -1277,7 +1291,7 @@ impl Tracer {
                 follow.push(Follow { role, acc, buys: 0, sells: 0, new_rel: 0, fines: 0.0 });
             }
         };
-        // Mele: pescadora empleada en pesca local, del decil más bajo posible.
+        // Mele: a fisher employed in local fishing, from the lowest decile possible.
         let fish = kind_ix("pesca_local");
         let mele = (0..na)
             .filter(|&i| t.adults[i].employer.and_then(biz_of).is_some_and(|b| Some(t.biz[b].kind) == fish))
@@ -1307,7 +1321,8 @@ impl Tracer {
         add("fleet", t.ext0);
         let follow_ix = follow.iter().enumerate().map(|(i, f)| (f.acc, i)).collect();
 
-        // Muestra del grafo: seguidos, gobierno, externos de ingreso, 4 comercios top por rubro y sus dueños, 13 adultos por decil.
+        // Sample of the graph: followed accounts, government, external income sources, top 4 firms per sector and
+        // their owners, 13 adults per decile.
         let mut rng = ChaCha8Rng::seed_from_u64(t.seed ^ 0x7ace_7ace);
         let mut sample: Vec<AccountId> = follow.iter().map(|f| f.acc).collect();
         let push = |v: &mut Vec<AccountId>, a: AccountId| {
@@ -1387,7 +1402,7 @@ impl Tracer {
             meta: String::new(),
         };
 
-        // Metadatos.
+        // Metadata.
         let kinds: Vec<String> = sc
             .kinds
             .iter()
@@ -1507,7 +1522,7 @@ impl Tracer {
     fn adult_ix(&self, id: AccountId) -> Option<usize> {
         (id >= self.a0 && ((id - self.a0) as usize) < self.na).then(|| (id - self.a0) as usize)
     }
-    /// Referencia corta de una cuenta: a<adulto>, b<comercio>, g, x<externo>, o.
+    /// Short reference of an account: a<adult>, b<firm>, g, x<external>, o.
     fn rf(&self, id: AccountId) -> String {
         if let Some(i) = self.adult_ix(id) {
             format!("a{i}")
@@ -1540,7 +1555,7 @@ impl Tracer {
         }
         if new {
             self.newrel[ix] += 1;
-            // Muestra de reservorio de hasta 40 relaciones nuevas por cuadro (RNG propio: no altera la simulación).
+            // Reservoir sample of up to 40 new relationships per frame (own RNG: does not alter the simulation).
             self.ev_seen += 1;
             let e = format!("[{day},\"{}\",\"{}\",{}]", self.rf(a), self.rf(b), jn(amt));
             if self.ev.len() < 40 {
@@ -1588,12 +1603,12 @@ impl Tracer {
         let (k, c, ns, an) = (self.k, self.c, self.ns, f.annual);
         let n = f.s.len();
         let u = U as f64;
-        // Utilidad anualizada por comercio (media móvil), para valuar participaciones.
+        // Annualized profit per firm (moving average), to value shares.
         for bi in 0..self.nb {
             let pa = self.biz_w[bi][1] * an;
             self.ema[bi] = if self.frames.is_empty() { pa } else { 0.7 * self.ema[bi] + 0.3 * pa };
         }
-        // Cascada por fuente → clase destino (la autopropiedad de un comercio va a su dueño con `self_to_owner`).
+        // Cascade by source → destination class (a firm's self-ownership goes to its owner with `self_to_owner`).
         let mut cas = vec![0.0f64; ns * c];
         if !f.od.is_empty() {
             for i in 0..n {
@@ -1603,7 +1618,7 @@ impl Tracer {
                 }
             }
         }
-        // Propiedad agregada, dueños de comercios y participación valuada de cada adulto.
+        // Aggregate ownership, owners of firms and valued share of each adult.
         let mut own = vec![0.0f64; c * c];
         let mut holders = vec![0u32; self.nb];
         let mut stake_d = vec![0.0f64; self.na];
@@ -1647,8 +1662,8 @@ impl Tracer {
                 stake_b[o] += self.ema[bi];
             }
         }
-        // Ingreso de propiedad por adulto (anual): sin DL la utilidad de sus comercios; con DL lo directo + cascada.
-        // (Con `wage_dist` > 0 la cascada de sueldos también cuenta aquí.)
+        // Property income per adult (annual): without DL, the profit of their firms; with DL, the direct part +
+        // cascade. (With `wage_dist` > 0 the cascade of wages also counts here.)
         let own_b: Vec<f64> = (0..self.na).map(|i| f.base_extra[i] * an).collect();
         let own_d: Vec<f64> = (0..self.na).map(|i| (f.dl_extra[i] + f.kept[f.adults[i].id as usize] + f.own_self[i]) * an).collect();
         let n_hh = f.pb.len();
@@ -1656,7 +1671,8 @@ impl Tracer {
         let tot_d: f64 = (0..n_hh).map(|h| f.pd[h] * f.hh_size[h]).sum::<f64>().max(1e-9);
         let pov = 0.5 * f.mb;
         let pov_r = |v: &[f64]| v.iter().filter(|&&x| x < pov).count() as f64 / v.len() as f64;
-        // Por decil: per cápita sin/con DL (media de hogares), propiedad per cápita sin/con DL, adopción, sueldo per cápita.
+        // By decile: per capita without/with DL (mean over households), per capita property without/with DL,
+        // adoption, per capita wage.
         let mut dec = vec![[0.0f64; 8]; 10];
         for h in 0..n_hh {
             let d = &mut dec[self.hh_dec[h]];
@@ -1680,7 +1696,7 @@ impl Tracer {
             let (nh, np) = (d[6].max(1.0), d[7].max(1.0));
             decf.extend([d[0] / nh, d[1] / nh, d[2] / np, d[3] / np, d[4] / ad_n[di].max(1.0), d[5] / np]);
         }
-        // Por rubro: ventas, importaciones, utilidad, evadido, r·K, declarado; adopción, autopropiedad mediana, dueños medios.
+        // By sector: sales, imports, profit, evaded, r·K, declared; adoption, median self-ownership, mean owners.
         let mut secx = Vec::with_capacity(k * 9);
         for kk in 0..k {
             let ids: Vec<usize> = (0..self.nb).filter(|&b| f.biz[b].kind == kk).collect();
@@ -1692,14 +1708,15 @@ impl Tracer {
             let s = self.sec[kk];
             secx.extend([s[0], s[1], s[2], s[3], s[4], s[5], on_ids.len() as f64 / ids.len().max(1) as f64, med, hold]);
         }
-        // Gobierno (anual): externos fijos + utilidad de empresas públicas sin DL; con DL lo directo, su autopropiedad y la cascada.
+        // Government (annual): fixed external income + profit of public companies without DL; with DL, the direct
+        // part, its self-ownership and the cascade.
         let gov_b = self.static_gov + f.soe_base * an;
         let gov_d = self.static_gov + (f.soe_direct + f.gov_self + f.kept[self.gov as usize]) * an;
         let profit_sum: f64 = self.sec.iter().map(|s| s[2]).sum();
         let gdp = self.wages + profit_sum * an + self.subsist;
         let ad_a = f.adults.iter().filter(|a| f.on[a.id as usize]).count() as f64 / self.na as f64;
         let ad_b = f.biz.iter().filter(|b| f.on[b.id as usize]).count() as f64 / self.nb as f64;
-        // Cuentas seguidas.
+        // Followed accounts.
         let mut fl = Vec::with_capacity(self.follow.len());
         for (fx, fo) in self.follow.iter().enumerate() {
             let id = fo.acc;
@@ -1803,7 +1820,7 @@ impl Tracer {
             jstr(&self.fev),
             jstr(&fl)
         );
-        // Cada 4 cuadros: ingreso per cápita por hogar y grafo de la muestra.
+        // Every 4 frames: per capita income per household and graph of the sample.
         if self.frames.len() % 4 == 0 {
             let ownpc: Vec<f64> = (0..n_hh).map(|h| (f.hh_adults[h].iter().map(|&i| own_d[i]).sum::<f64>() / f.hh_size[h]).round()).collect();
             let on_h: String = (0..n_hh).map(|h| if f.on[f.adults[f.hh_adults[h][0]].id as usize] { '1' } else { '0' }).collect();
@@ -1830,7 +1847,7 @@ impl Tracer {
             self.graphs.push(format!("{{\"d\":{},\"self\":{},\"e\":[{}]}}", f.day, ja(&selfs), edges.join(",")));
         }
         self.frames.push(fr);
-        // Reinicia la ventana.
+        // Resets the window.
         self.buy.iter_mut().for_each(|x| *x = 0.0);
         self.buy_dl.iter_mut().for_each(|x| *x = 0.0);
         self.deals.iter_mut().for_each(|x| *x = 0);
@@ -1858,8 +1875,8 @@ impl Tracer {
     }
 }
 
-/// Como `cascade_all` pero separando el origen: `od[i·ns + s]` es lo que la cuenta i se queda de lo que entró por
-/// cuentas de la fuente s (`src[j]`). La suma de cada fila es lo que devuelve `cascade_all`.
+/// Like `cascade_all` but separating the origin: `od[i·ns + s]` is what account i keeps of what entered through
+/// accounts of source s (`src[j]`). The sum of each row is what `cascade_all` returns.
 fn cascade_od(s: &State, income: &[f64], src: &[u8], ns: usize, max_hops: usize) -> Vec<f64> {
     let n = s.len();
     let mut kept = vec![0.0f64; n * ns];

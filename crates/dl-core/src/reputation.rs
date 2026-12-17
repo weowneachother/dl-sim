@@ -1,35 +1,35 @@
 use crate::State;
 
-/// Reputación en punto fijo: la suma de todas las cuentas es `REP_SCALE` (= 1.0).
+/// Fixed-point reputation: the sum over all accounts is `REP_SCALE` (= 1.0).
 pub type Rep = u64;
 pub const REP_SCALE: Rep = 1_000_000_000_000_000;
 
-/// `d = 0.85` como fracción entera.
+/// `d = 0.85` as an integer fraction.
 const D_NUM: u128 = 85;
 const D_DEN: u128 = 100;
 pub const ITERATIONS: usize = 32;
 
-/// Vector de teletransporte `s` (§3.3). El consenso usa `Activated`; el resto es experimental (fase 3).
+/// Teleport vector `s` (§3.3). Consensus uses `GenesisPortfolio`; the rest is for experiments (phase 3).
 pub enum Teleport<'a> {
-    /// Regla de consenso (Q24): proporcional a la cartera avalada de la génesis, sin la génesis misma.
+    /// Consensus rule (Q24): proportional to the endorsed portfolio of genesis, without genesis itself.
     GenesisPortfolio,
-    /// Uniforme sobre las cuentas activadas (regla anterior; N Sybils capturan `N/(n+N)`).
+    /// Uniform over the activated accounts (previous rule; N Sybils capture `N/(n+N)`).
     Activated,
-    /// Proporcional a pesos dados (por ejemplo, solo la génesis: TrustRank).
+    /// Proportional to given weights (for example, only genesis: TrustRank).
     Weights(&'a [u64]),
 }
 
-/// `r = (1 − d)·s + d·Mᵀr` (§3.3), con `M[i][j] = W_e[i][j] / Σ_{k≠i} W_e[i][k]`.
+/// `r = (1 − d)·s + d·Mᵀr` (§3.3), with `M[i][j] = W_e[i][j] / Σ_{k≠i} W_e[i][k]`.
 ///
-/// `s` es la cartera avalada de la génesis (Q24). La masa de las cuentas sin aval saliente
-/// (filas vacías de `M`) vuelve a `s`, como en PageRank, para que `Σr` no se fugue.
-/// Solo enteros y orden de iteración fijo: el resultado es idéntico bit a bit en todo nodo.
+/// `s` is the endorsed portfolio of genesis (Q24). The mass of accounts without outgoing endorsement (empty rows of
+/// `M`) goes back to `s`, as in PageRank, so that `Σr` does not leak. Only integers and a fixed iteration order: the
+/// result is bit-for-bit identical on every node.
 pub fn reputation(state: &State) -> Vec<Rep> {
     reputation_with(state, Teleport::GenesisPortfolio, true)
 }
 
-/// Variante experimental: `teleport` elige `s`; con `endorsed_only = false`, `M` usa `W` en vez de `W_e`
-/// (sin la regla de §4.4), para medir qué neutraliza esa regla.
+/// Experimental variant: `teleport` chooses `s`; with `endorsed_only = false`, `M` uses `W` instead of `W_e` (without
+/// the rule of §4.4), to measure what that rule neutralizes.
 pub fn reputation_with(state: &State, teleport: Teleport, endorsed_only: bool) -> Vec<Rep> {
     let n = state.len();
     let s: Vec<u128> = match teleport {
@@ -42,7 +42,7 @@ pub fn reputation_with(state: &State, teleport: Teleport, endorsed_only: bool) -
                     }
                 }
             }
-            // Arranque: mientras la génesis no tenga a nadie en cartera, la semilla es ella misma.
+            // Bootstrap: while genesis has nobody in its portfolio, the seed is genesis itself.
             if s.iter().all(|&x| x == 0) && n > 0 {
                 s[0] = 1;
             }
@@ -58,7 +58,7 @@ pub fn reputation_with(state: &State, teleport: Teleport, endorsed_only: bool) -
     let scale = REP_SCALE as u128;
     let weight = |h: &crate::Holding| if endorsed_only { h.we } else { h.w } as u128;
 
-    // Denominador por fila, excluyendo autopropiedad.
+    // Denominator per row, excluding self-ownership.
     let denom: Vec<u128> = state
         .accounts
         .iter()
@@ -82,7 +82,7 @@ pub fn reputation_with(state: &State, teleport: Teleport, endorsed_only: bool) -
             for (&j, h) in &acc.holdings {
                 let wj = weight(h);
                 if j as usize != i && wj > 0 {
-                    // r ≤ 10¹⁵, w ≤ 10⁸: el producto cabe holgado en u128.
+                    // r ≤ 10¹⁵, w ≤ 10⁸: the product fits comfortably in u128.
                     flow[j as usize] += r[i] * wj / denom[i];
                 }
             }

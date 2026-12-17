@@ -1,8 +1,8 @@
-"""Resumen de runs/<name>/ de crecimiento.rs: cada variante contra `none` con la misma semilla y cierre.
+"""Summary of runs/<name>/ from crecimiento.rs: each variant against `none` with the same seed and closure.
 
-Uso: python analysis/crecimiento.py runs/crec_grid
-Escribe <run>/resumen.csv, <run>/frontera.png y una tabla por stdout. Si las corridas traen ingreso por hogar
-(`hh`), también <run>/ganadores.csv: fracción de hogares que gana contra `none` y pérdida de los dueños (H3/H4).
+Usage: python analysis/crecimiento.py runs/crec_grid
+Writes <run>/resumen.csv, <run>/frontera.png and a table to stdout. If the runs carry income per household
+(`hh`), also <run>/ganadores.csv: fraction of households that gain against `none` and the owners' loss (H3/H4).
 """
 import json
 import sys
@@ -46,7 +46,7 @@ agg = df.groupby(keys).agg(n=("seed", "size"), years=("years", "min"), d_gdp=("d
 pd.set_option("display.width", 200)
 print(agg.round(3).to_string(index=False))
 
-# Frontera: caída de Gini contra cambio de PIB acumulado, un panel por supuesto de comportamiento.
+# Frontier: fall in Gini against change in cumulative GDP, one panel per behavioural assumption.
 fam = lambda r: r.split(":")[0]
 combos = agg[["eps", "eta", "er", "cap", "closure"]].drop_duplicates().sort_values(["closure", "cap", "er", "eta", "eps"])
 n = len(combos)
@@ -59,15 +59,15 @@ for ax, (_, c) in zip(axes.flat, combos.iterrows()):
         ax.scatter(-r.d_gini, 100 * r.d_gdp_cum, color=colors[fam(r.regime)], s=30)
         ax.annotate(r.regime.replace("dl:", "").replace(":", "/"), (-r.d_gini, 100 * r.d_gdp_cum), fontsize=6)
     ax.axhline(0, color="#999", lw=0.5)
-    ax.set_title(f"ε_shift {c.eps:g} η {c.eta:g} ε_real {c.er:g} tope {c.cap:g} {c.closure}", fontsize=8)
-    ax.set_xlabel("baja de Gini", fontsize=7)
-    ax.set_ylabel("Δ PIB acumulado %", fontsize=7)
+    ax.set_title(f"ε_shift {c.eps:g} η {c.eta:g} ε_real {c.er:g} cap {c.cap:g} {c.closure}", fontsize=8)
+    ax.set_xlabel("fall in Gini", fontsize=7)
+    ax.set_ylabel("Δ cumulative GDP %", fontsize=7)
 for ax in axes.flat[n:]:
     ax.axis("off")
 fig.tight_layout()
 fig.savefig(run / "frontera.png", dpi=130)
 
-# H3/H4: ganadores y perdedores por hogar contra `none` con la misma semilla.
+# H3/H4: winners and losers by household against `none` with the same seed.
 hh = {}
 for f in sorted(run.glob("*.json")):
     d = json.loads(f.read_text())
@@ -80,7 +80,7 @@ for stem, d in hh.items():
     if d["regime"] == "none" or base is None:
         continue
     pc, pc_n, own = d["hh"]["pc"], base["hh"]["pc"], base["hh"]["own"]
-    assert base["hh"]["pc0"] == d["hh"]["pc0"], f"población distinta: {stem}"
+    assert base["hh"]["pc0"] == d["hh"]["pc0"], f"different population: {stem}"
     gain = [a / b - 1 for a, b in zip(pc, pc_n)]
     owners = [i for i, o in enumerate(own) if o > 0]
     top = sorted(owners, key=lambda i: -own[i])[: max(1, len(owners) // 10)]

@@ -1,4 +1,4 @@
-"""Escenario de comercio (Q19, Q20): autopropiedad de locales de alto tráfico y tamaño del estado."""
+"""Shop scenario (Q19, Q20): self-ownership of high-traffic shops and state size."""
 import re
 import sys
 from pathlib import Path
@@ -19,11 +19,11 @@ df = pd.concat(frames)
 
 fig, axes = plt.subplots(1, 3, figsize=(16, 5))
 for ax, col, title in zip(axes, ["super_self", "bencina_self", "nnz"],
-                          ["autopropiedad supermercado", "autopropiedad bencinera", "entradas totales (nnz)"]):
+                          ["supermarket self-ownership", "petrol station self-ownership", "total entries (nnz)"]):
     for (mode, x, du), g in df.groupby(["mode", "x_min", "dust"]):
         ax.plot(g.day, g[col], ls="-" if mode == "rel" else ":", label=f"{mode} x_min={x:g} θ={du}")
     ax.set_title(title)
-    ax.set_xlabel("día")
+    ax.set_xlabel("day")
 axes[0].legend(fontsize=6)
 fig.tight_layout()
 fig.savefig(run / "comercio.png", dpi=110)

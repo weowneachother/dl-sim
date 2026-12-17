@@ -1,19 +1,19 @@
-"""Resumen de los grids v5 (reciprocidad orientada a la utilidad declarada, DESIGN §10-Q29, ESTUDIO_CRECIMIENTO §9f):
-crec_v5_recip (sin salida de DL) y crec_v5_recip_exit (growth.dl_exit 0,5).
-Variante v5 = "alcance:unidad:a*fijo:k:mensual" (ver crecimiento.rs, «Versión 5»).
-Base: `none` con la misma semilla y grid. H = último año (20):
-  d_gdp = PIB acumulado años 1..H vs base (%); d_gini = Gini año H − base; cost = d_gdp/(100·d_gini).
-Contra la misma DL sin regla (mismo grid, θ y semilla): rr_gdp, rr_gini, rr_cost como en v4.py, y
-  rr_decl = Δ(utilidad declarada / distribuible de los comercios en DL), media años 1..H, en puntos (×100);
-  rr_decl_in = Δ(declarado que entra a DL / distribuible de todos los comercios), en puntos (cuenta la salida);
-  rr_dH = ídem rr_decl en el año H; rr_q1..rr_q5 = ingreso per cápita del año H por quintil del año 0 (%).
-Regla: stick = Σ s_b·pot_b / distribuible (lo que los comercios reciben como dueñas, y conservan, por peso de
-  utilidad distribuible; solo se registra con la regla o con salida de DL); stick_o = ídem de los dueños (s_o·pot_o); bonus = premio mensual medio por peso declarado;
-  t_bz / ab_bz = meta y ā medios de los comercios; f_bz = fracción de comercios con f < 1, fm_bz = f medio;
-  fm_own = f medio de los dueños; cp_bz = fracción de comercios adheridos; exit = comercios que salieron de DL / total.
-Reasignado (años 1..H): lost = reasignado sumado sobre todos los saltos / utilidad que entra a la cascada (puede pasar de 1); rd_<grupo> = neto recibido por el grupo / total perdido (%),
-  grupos q1..q5 (personas con ingreso propio por quintil del hogar), noinc, firm, gov (con empresas públicas), ext.
-Uso: python analysis/v5.py runs/crec_v5_recip runs/crec_v5_recip_exit
+"""Summary of the v5 sweeps (reciprocity aimed at declared profit, DESIGN §10-Q29, ESTUDIO_CRECIMIENTO §9f):
+crec_v5_recip (no exit from DL) and crec_v5_recip_exit (growth.dl_exit 0.5).
+Variant v5 = "scope:unit:fixed_a*:k:monthly" (see crecimiento.rs, "Version 5").
+Base: `none` with the same seed and sweep. H = last year (20):
+  d_gdp = cumulative GDP years 1..H vs base (%); d_gini = Gini in year H − base; cost = d_gdp/(100·d_gini).
+Against the same DL without the rule (same sweep, θ and seed): rr_gdp, rr_gini, rr_cost as in v4.py, and
+  rr_decl = Δ(declared profit / distributable of the firms in DL), mean of years 1..H, in points (×100);
+  rr_decl_in = Δ(declared amount entering DL / distributable of all firms), in points (accounts for exit);
+  rr_dH = same as rr_decl in year H; rr_q1..rr_q5 = per capita income in year H by year-0 quintile (%).
+Rule: stick = Σ s_b·pot_b / distributable (what firms receive as owners, and keep, per unit of
+  distributable profit; only recorded with the rule or with exit from DL); stick_o = same for the owners (s_o·pot_o); bonus = mean monthly reward per unit declared;
+  t_bz / ab_bz = mean target and mean ā of the firms; f_bz = fraction of firms with f < 1, fm_bz = mean f;
+  fm_own = mean f of the owners; cp_bz = fraction of firms that adhered; exit = firms that left DL / total.
+Reassigned (years 1..H): lost = reassigned amount summed over all hops / profit entering the cascade (can exceed 1); rd_<group> = net received by the group / total lost (%),
+  groups q1..q5 (people with income of their own by household quintile), noinc, firm, gov (with public enterprises), ext.
+Usage: python analysis/v5.py runs/crec_v5_recip runs/crec_v5_recip_exit
 """
 import json, sys
 from pathlib import Path
@@ -48,7 +48,7 @@ def load(run):
                  exit=s[-1].get("exited", 0) / d["businesses"],
                  lost=sum(x.get("rc_lost", 0) for x in yrs) / casc if casc > 0 else 0.0,
                  pc0=np.array(d["hh"]["pc0"], float), pc=np.array(d["hh"]["pc"], float))
-        if rc == 0 and r["ex"] == 0:  # sin regla ni salida el modelo no sigue la cascada propia
+        if rc == 0 and r["ex"] == 0:  # without the rule or exit the model does not track own-cascade flows
             r["stick"] = r["stick_o"] = np.nan
         L = s[-1]
         for k in ["t_bz", "ab_bz", "f_bz", "fm_bz", "fm_own"]:
@@ -66,7 +66,7 @@ def load(run):
 
 
 def quint(pc0, pc, pcz):
-    """Ingreso per cápita del año H por quintil del año 0: corrida vs referencia (%)."""
+    """Per capita income in year H by year-0 quintile: run vs reference (%)."""
     o = np.argsort(pc0, kind="stable")
     n = len(o)
     return [100 * (pc[o[q * n // 5:(q + 1) * n // 5]].mean() / pcz[o[q * n // 5:(q + 1) * n // 5]].mean() - 1) for q in range(5)]

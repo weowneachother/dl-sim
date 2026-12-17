@@ -1,125 +1,130 @@
-//! Crecimiento e inversión con respuesta de comportamiento (LITERATURA_CRECIMIENTO.md §10, ANALISIS_SISTEMICO.md H1–H3).
-//! La misma economía de `economia.rs` (hogares, comercios por rubro, gobierno, sector externo), pero ahora el ingreso
-//! se gasta y se ahorra, las firmas invierten según el retorno que les queda y los dueños y trabajadores responden a
-//! la tasa implícita. Cada régimen redistributivo corre como su propia economía, con la misma semilla:
-//! - `none`: sin redistribución.
-//! - `dl:x_min:x_ag:wage_dist`: DL; la utilidad declarada y la fracción `wage_dist` del sueldo entran a la cascada.
-//! - `dl:x_min:x_ag:wage_dist:fl:ace`: además, el dueño retiene `fl` de lo declarado y, con `ace` = 1, el retorno
-//!   normal ρ·K queda fuera de la cascada.
-//! - `div:τ[:ace]`: impuesto τ a la utilidad distribuida, devuelto por adulto (dividendo ciudadano); con `ace` = 1,
-//!   exento hasta ρ·K.
-//! - `prog:τ`: impuesto τ al ingreso de cada adulto sobre la mediana, devuelto por adulto.
+//! Growth and investment with behavioural response (LITERATURA_CRECIMIENTO.md §10, ANALISIS_SISTEMICO.md H1–H3).
+//! The same economy as `economia.rs` (households, firms by sector, government, external sector), but now income is
+//! spent and saved, firms invest according to the return they are left with, and owners and workers respond to the
+//! implicit rate. Each redistributive regime runs as its own economy, with the same seed:
+//! - `none`: no redistribution.
+//! - `dl:x_min:x_ag:wage_dist`: DL; declared profit and the fraction `wage_dist` of the wage enter the cascade.
+//! - `dl:x_min:x_ag:wage_dist:fl:ace`: in addition, the owner keeps `fl` of what is declared and, with `ace` = 1, the
+//!   normal return ρ·K stays out of the cascade.
+//! - `div:τ[:ace]`: tax τ on distributed profit, returned per adult (citizen's dividend); with `ace` = 1, exempt up to
+//!   ρ·K.
+//! - `prog:τ`: tax τ on each adult's income above the median, returned per adult.
 //!
-//! Mecanismos (todos iguales en todos los regímenes):
-//! - M1 margen declarado: lo distribuible se declara en la proporción `(r_decl / r_sueldo)^eps_shift`; el resto pasa al
-//!   dueño como sueldo, hasta `owner_cap` × sueldo medio del rubro (0 = sin tope); el exceso se declara. Esfuerzo: la utilidad real escala con `r_dueño^eps_real`.
-//! - M2 inversión: el capital sustituye importaciones (`imp = imp0·(K0/K)^phi`). Capital deseado donde el retorno
-//!   marginal por `r_dueño^eta` iguala `rho + delta`. `eta` = 0 es la "nueva visión" (lo retenido no paga), 1 la tradicional.
-//!   Se financia con caja, utilidad retenida y crédito (ilimitado con cierre `demand`, acotado por depósitos con `supply`).
-//! - M4 trabajo: horas `ℓ = r_sueldo^e_lab · (1 + ingreso_no_ganado/sueldo)^(−e_inc)`; la utilidad de cada firma escala con
-//!   el ℓ medio de su personal.
-//! - M5 consumo: tasa de ahorro por quintil de ingreso, más consumo de la riqueza; la riqueza son depósitos que prestan a
-//!   las firmas y cobran el interés que ellas pagan.
+//! Mechanisms (all the same in every regime):
+//! - M1 declared margin: what is distributable is declared in the proportion `(r_decl / r_wage)^eps_shift`; the rest
+//!   goes to the owner as wage, up to `owner_cap` × the sector's mean wage (0 = no cap); the excess is declared.
+//!   Effort: real profit scales with `r_owner^eps_real`.
+//! - M2 investment: capital substitutes imports (`imp = imp0·(K0/K)^phi`). Desired capital is where the marginal return
+//!   times `r_owner^eta` equals `rho + delta`. `eta` = 0 is the "new view" (what is retained does not pay), 1 the
+//!   traditional one. It is financed with cash, retained profit and credit (unlimited with closure `demand`, bounded by
+//!   deposits with `supply`).
+//! - M4 labour: hours `ℓ = r_wage^e_lab · (1 + unearned_income/wage)^(−e_inc)`; each firm's profit scales with the mean
+//!   ℓ of its staff.
+//! - M5 consumption: saving rate by income quintile, plus consumption out of wealth; wealth is deposits that are lent
+//!   to firms and earn the interest they pay.
 //!
-//! - Saliencia (ESTUDIO_CRECIMIENTO §8, LITERATURA_SALIENCIA): dueños y trabajadores responden a la tasa percibida
-//!   `θ·(1−r)` en vez de `1−r`; `salience` es θ en DL y `sal_tax` en los impuestos. Con `sal_half` > 0 los agentes
-//!   aprenden y θ converge a 1 con esa vida media (años). `earned`: fracción de la cascada recibida que se percibe como
-//!   ingreso ganado y no reduce las horas. `sal_shift` y `sal_wage` (> 0) separan el θ de la decisión de eludir y el de
-//!   la tasa sobre el sueldo (canal wd) del θ de la retención del dueño.
-//! - Microemprendimientos de hogares (`micro` = fracción de hogares con proyecto): producen `A·k^α` con capital propio,
-//!   sin crédito, hasta `micro_k` × ingreso medio del hogar; retorno marginal alto con poco capital (de Mel et al. 2008).
-//!   `mpi`: fracción del ingreso redistributivo recibido (cascada neta o devolución) que el hogar con proyecto pone
-//!   directo en el negocio, además de lo que ahorra (Haushofer–Shapiro 2016, de Mel et al. 2008).
+//! - Salience (ESTUDIO_CRECIMIENTO §8, LITERATURA_SALIENCIA): owners and workers respond to the perceived rate
+//!   `θ·(1−r)` instead of `1−r`; `salience` is θ in DL and `sal_tax` in the taxes. With `sal_half` > 0 agents learn and
+//!   θ converges to 1 with that half-life (years). `earned`: fraction of the cascade received that is perceived as
+//!   earned income and does not reduce hours. `sal_shift` and `sal_wage` (> 0) separate the θ of the avoidance decision
+//!   and that of the rate on the wage (wd channel) from the θ of the owner's retention.
+//! - Household microenterprises (`micro` = fraction of households with a project): they produce `A·k^α` with own
+//!   capital, without credit, up to `micro_k` × the household's mean income; high marginal return at low capital (de
+//!   Mel et al. 2008). `mpi`: fraction of the redistributive income received (net cascade or rebate) that a household
+//!   with a project puts directly into the business, on top of what it saves (Haushofer–Shapiro 2016, de Mel et al.
+//!   2008).
 //!
-//! - Gradualidad (PAPER.md, invisibilidad gradual): con `ramp` > 0 cada adulto y comercio entra a DL en un momento
-//!   uniforme de [0, ramp] años (gobierno, proveedores y arranque en 0) y un trato solo deja propiedad si ambas
-//!   partes ya entraron; la relación dueño-comercio va desde el inicio. En los impuestos `ramp` sube τ lineal en ese
-//!   plazo (0 = escalón). Con `adapt` > 0 la percepción depende de la referencia: se ve θ·w + (1−θ)·max(0, w − w_ref),
-//!   con w la cuña media de los dueños y w_ref su media móvil exponencial de `adapt` años (un cambio brusco se ve
-//!   entero y se habitúa; uno gradual queda en θ). Con `jnd` > 0 solo se ve el exceso sobre ese umbral:
-//!   max(0, w − w_ref − jnd) (diferencia apenas perceptible; sin umbral, toda trayectoria al mismo nivel suma el
-//!   mismo exceso percibido, porque la integral del rezago de una media móvil lineal es nivel × adapt).
-//! - Escenario agéntico (PAPER.md, eje): con `auto` > 0 los agentes reemplazan esa fracción de los empleados privados
-//!   al cabo de `years`, en forma lineal (cada empleado tiene un umbral uniforme). El desplazado pierde el sueldo y su
-//!   relación DL con el empleador; el sueldo ahorrado pasa a utilidad del comercio, salvo la fracción `agent_cut`, que
-//!   se paga a un proveedor de agentes del exterior (fuga, fuera de DL y del PIB).
-//! - Versión 2.0 (revisión de conclusiones 2026-11-29; todo apagado por defecto, las corridas viejas no cambian):
-//!   * Agentes como cuentas. `agent_cut` es el precio del servicio de agentes como fracción del sueldo ahorrado.
-//!     `agent_dom` es la fracción de ese gasto que cobra un proveedor local, con dueño local y valor agregado
-//!     `agent_margin`. `agent_pref` es la fracción del gasto en proveedores externos que va a proveedores que son
-//!     cuenta del ledger (la gente prefiere el agente que reparte). Bajo DL, cada comercio que usa agentes intercambia
-//!     cada mes con su proveedor: el proveedor queda en parte en manos de sus clientes, y su utilidad (margen ×
-//!     ingreso, con el mismo piso `fl`) entra a la cascada. Es un supuesto de mundo en DL: la porción local de un
-//!     proveedor global se aproxima por los intercambios locales. El proveedor externo también recibe cascada de los
-//!     comercios que posee, y eso es fuga. Sin DL, el proveedor local es de un dueño rico (div y prog lo gravan) y el
-//!     externo se lleva todo.
-//!   * Costo del impuesto: `tax_leak` es la fracción de lo recaudado (div, prog) que no vuelve a los hogares
-//!     (administración, fuga, gasto ineficiente).
-//!   * Reversibilidad política: cada período de 4 años, con probabilidad `repeal`, el impuesto queda derogado ese
-//!     período (el primero rige siempre).
-//!   * Círculos: con `ramp` > 0 y `circ` > 0, la entrada a DL es por rubro. Cada rubro tiene su momento U[0, ramp] y
-//!     sus empleados entran con él.
-//!   * Preferencia de compra: con `ramp` > 0 y `buy_pref` > 0, el consumidor pondera ×(1 + buy_pref) a los comercios
-//!     que ya están en DL.
-//! - Versión 3 (2026-12-07; todo apagado por defecto):
-//!   * Círculo parcial persistente: con `circ_frac` > 0 (DL o div), un subconjunto aleatorio de rubros privados
-//!     (fracción `circ_frac`) está en el círculo y el resto nunca entra. En DL solo intercambian cuentas del círculo:
-//!     sus comercios y los adultos empleados o dueños de ellos; con `circ_cons` > 0 también todos los consumidores.
-//!     Con div, el impuesto grava solo a los comercios del círculo (impuesto sectorial; la devolución es a todos).
-//!     `circ_exit` > 0: cada año un comercio sale si `circ_exit`·θ_s·(1 − r_dueño) supera su umbral U[0,1], y (canal
-//!     wd) un empleado se cambia a un comercio de afuera con la misma regla sobre su sueldo. `buy_pref` con círculo:
-//!     solo prefiere quien tiene cuenta, y la preferencia mueve gasto también entre rubros.
-//!   * Capital humano: los hogares del 40 % de abajo ponen `hk` de lo redistributivo recibido en escolaridad y salud
-//!     de los hijos. Cada `hk_cost`·(ingreso pc medio) compra un año-escolar por hijo (tope `hk_smax`), que madura
-//!     entre `hk_lag` y `hk_lag + hk_phase` años después y suma `hk_beta` (9 %, Psacharopoulos–Patrinos 2018) al
-//!     ingreso laboral del hogar: el propio (`hk_base` 0) o el medio por adulto (`hk_base` 1). Es producción nueva.
-//! - Versión 4 (2026-12-07; DESIGN §8b.7 / §10-Q29; todo apagado por defecto):
-//!   * Reciprocidad (`recip` = 1, solo DL): lo que una cuenta recibe como dueña se pondera por su historia de aporte.
-//!     Tasa de aporte del mes: comercio = utilidad declarada / ventas; persona = sueldo depositado en su dirección de
-//!     distribución (`wage_dist` propio, también sobre el sueldo reclasificado del dueño) / sueldo. Lo recibido por
-//!     cascada no cuenta. `ā` = EMA(aportado)/EMA(ingreso) con vida media `recip_half` meses (1 mes = 1 época).
-//!     `f = max(f_min, min(1, ā/a*))`. `a*` (`recip_ref`): 0 = mediana de ā entre las cuentas de la red que aportan
-//!     (ā > 0); 1 = para comercios, la mediana de los comercios de su rubro que aportan; para personas, la de la red.
-//!     Cuentas sin ingreso propio (adultos sin sueldo): exentas, f = 1 (`recip_noinc` 0), o con ā = 0 (`recip_noinc` 1).
-//!     Gobierno, proveedores externos, génesis, diáspora y proveedores de agentes: exentos (su aporte no se observa).
-//!     Reparto: la autopropiedad W[j][j] no cambia; el resto de la columna se reparte entre los demás dueños en
-//!     proporción a W[i][j]·f_i (no se destruye). Si ningún otro dueño tiene f > 0, lo retiene la propia cuenta j.
-//!   * Respuesta (`recip_resp` = β): una vez al año cada cuenta sujeta con f < 1 compara el beneficio de llegar a
-//!     `recip_over`·a* (lo que recupera de su recibo potencial como dueña, por la fracción que conserva) con el costo
-//!     (lo que aporta de más, menos lo que retiene por autopropiedad; en comercios, lo que deja de sacar como sueldo).
-//!     Con m = beneficio/costo, se adhiere (irreversible) si su umbral U[0,1] < min(`recip_pmax`, β·(m − 1)).
-//!     β = 0,2 ancla: +5 pp de adhesión por +25 pp de match (Engelhardt–Kumar 2007) y +11 pp por un match de 50 %
-//!     (Duflo et al. 2006); `recip_pmax` 0,65: ~1/3 deja plata gratis sobre la mesa (Choi–Laibson–Madrian 2011).
-//!     Adherir: la persona sube su `wage_dist` a over·a*; el comercio declara al menos over·a*·ventas (tope: lo
-//!     distribuible). Ambos pasan por los canales existentes (oferta laboral, esfuerzo del dueño).
-//! - Versión 5 (2026-12-08; DESIGN §10-Q29, ESTUDIO_CRECIMIENTO §9f; todo apagado por defecto):
-//!   * `recip_v5` = "alcance:unidad:a*fijo:k:mensual" (vacío = v4). Alcance 0 = todas las cuentas (v4); 1 = solo
-//!     comercios (las personas quedan con f = 1); 2 = solo comercios, y el dueño hereda el f más bajo de sus comercios
-//!     sobre todo lo que recibe como dueña. Unidad 0 = declarado/ventas (v4); 1 = declarado/distribuible (la
-//!     utilidad del mes antes de elegir cuánto declarar: el proxy de utilidad verdadera del modelo). a*fijo > 0 fija
-//!     la meta de los comercios (en vez de la mediana). k: f = max(f_min, min(1, ā/a*)^k). Mensual 1: el beneficio
-//!     marginal de subir f entra a la decisión mensual de declarar, como un premio por peso declarado que se suma a
-//!     la retención percibida r_d: (s_b·pot_b [+ h_o·pot_o con alcance 2])·∂f/∂a / ingreso (estado estacionario de la
-//!     media móvil; el premio se percibe entero).
-//!   * Salida de DL (`growth.dl_exit`, solo DL, sin círculo): una vez por año el comercio con dueño sale de DL para
-//!     siempre si `dl_exit`·[θ_s·(1 − r_dueño) − s_b·f·pot/distribuible] supera su umbral U[0,1] (la regla de v3,
-//!     neta de lo que la cuenta del comercio recibe como dueña). Afuera no intercambia ni reparte.
-//!   * Registro de lo reasignado por f < 1 por grupo de destino (primer receptor): personas con ingreso propio por
-//!     quintil del hogar, adultos sin ingreso propio, comercios, gobierno (y empresas públicas), exterior.
-//! - Versión 6 (2026-12-08; DESIGN §10-Q27 y Q30, ESTUDIO_CRECIMIENTO §9g; todo apagado por defecto):
-//!   * Retorno normal con tasa propia: en `dl:…:fl:ace`, `ace` 1 = ρ (`growth.rho`, como antes) y un valor en (0, 1)
-//!     es la tasa r de la deducción r·K antes de repartir. Con r < ρ la inversión queda exenta solo en la fracción
-//!     r/ρ de su retorno marginal.
-//!   * Retención media del dueño (`r_avg`, ponderada por ventas): lo que no entra a la cascada ni al impuesto sobre lo
-//!     distribuible (retorno normal, reserva `fl`, lo no declarado), más la autopropiedad del comercio sobre lo que
-//!     entra. `r_owner` sigue siendo la marginal. Con `growth.exit_avg` 1 la salida de DL usa la cuña media.
-//!   * Declaración anclada a la base tributaria (`anchor` 1, DESIGN §8c.6b): la utilidad de los comercios con dueño se
-//!     declara en una fracción fija 1 − `tax_gap`, igual para DL (lo que entra a la dirección de distribución), `div`
-//!     (base del impuesto) y `prog` (la utilidad del dueño en su base imponible; los sueldos se declaran enteros en
-//!     los tres). Desaparece la elección de eludir (`eps_shift`): la brecha es exógena e igual para todos. Lo no
-//!     declarado queda entero en el dueño (no es sueldo: no pasa por `wage_dist`).
-//! El primer año (`warmup`) todos corren sin redistribución para fijar `K0`; el régimen arranca después.
-//! Uso: `crecimiento scenarios/crecimiento/x.toml` → `runs/<name>/<variante>.json`.
+//! - Gradualness (PAPER.md, gradual invisibility): with `ramp` > 0 each adult and firm enters DL at a uniform time in
+//!   [0, ramp] years (government, suppliers and bootstrap at 0) and a deal only leaves ownership if both parties have
+//!   already entered; the owner-firm relation exists from the start. In the taxes `ramp` raises τ linearly over that
+//!   period (0 = step). With `adapt` > 0 perception depends on the reference: what is seen is θ·w + (1−θ)·max(0, w −
+//!   w_ref), with w the owners' mean wedge and w_ref its exponential moving average over `adapt` years (an abrupt
+//!   change is seen in full and becomes habitual; a gradual one stays at θ). With `jnd` > 0 only the excess over that
+//!   threshold is seen: max(0, w − w_ref − jnd) (just noticeable difference; without a threshold, every path to the
+//!   same level adds up to the same perceived excess, because the integral of the lag of a linear moving average is
+//!   level × adapt).
+//! - Agentic scenario (PAPER.md, central axis): with `auto` > 0 agents replace that fraction of private employees by
+//!   the end of `years`, linearly (each employee has a uniform threshold). The displaced worker loses the wage and
+//!   their DL relation with the employer; the wage saved becomes the firm's profit, except for the fraction
+//!   `agent_cut`, which is paid to an agent provider abroad (leakage, outside DL and GDP).
+//! - Version 2.0 (review of conclusions 2026-11-29; everything off by default, old runs do not change):
+//!   * Agents as accounts. `agent_cut` is the price of the agent service as a fraction of the wage saved. `agent_dom`
+//!     is the fraction of that spending collected by a local provider, with a local owner and value added
+//!     `agent_margin`. `agent_pref` is the fraction of spending on external providers that goes to providers that are
+//!     an account on the ledger (people prefer the agent that shares). Under DL, each firm that uses agents exchanges
+//!     every month with its provider: the provider ends up partly in the hands of its customers, and its profit (margin
+//!     × revenue, with the same floor `fl`) enters the cascade. This assumes a world on DL: the local portion of a
+//!     global provider is approximated by the local exchanges. The external provider also receives cascade from the
+//!     firms it owns, and that is leakage. Without DL, the local provider belongs to a rich owner (div and prog tax it)
+//!     and the external one takes everything.
+//!   * Cost of the tax: `tax_leak` is the fraction of revenue collected (div, prog) that does not return to households
+//!     (administration, leakage, inefficient spending).
+//!   * Political reversibility: in each 4-year period, with probability `repeal`, the tax is repealed for that period
+//!     (the first one is always in force).
+//!   * Circles: with `ramp` > 0 and `circ` > 0, entry into DL is by sector. Each sector has its time U[0, ramp] and its
+//!     employees enter with it.
+//!   * Purchase preference: with `ramp` > 0 and `buy_pref` > 0, the consumer weights firms already in DL by ×(1 +
+//!     buy_pref).
+//! - Version 3 (2026-12-07; everything off by default):
+//!   * Persistent partial circle: with `circ_frac` > 0 (DL or div), a random subset of private sectors (fraction
+//!     `circ_frac`) is in the circle and the rest never enter. In DL only accounts of the circle exchange: its firms
+//!     and the adults employed by them or owning them; with `circ_cons` > 0 also all consumers. With div, the tax is
+//!     levied only on the firms of the circle (sectoral tax; the rebate goes to everyone). `circ_exit` > 0: each year a
+//!     firm exits if `circ_exit`·θ_s·(1 − r_owner) exceeds its threshold U[0,1], and (wd channel) an employee moves to
+//!     a firm outside by the same rule applied to their wage. `buy_pref` with a circle: only those with an account have
+//!     the preference, and it also moves spending between sectors.
+//!   * Human capital: households in the bottom 40% put `hk` of the redistributive income received into their children's
+//!     schooling and health. Each `hk_cost`·(mean pc income) buys one school year per child (cap `hk_smax`), which
+//!     matures between `hk_lag` and `hk_lag + hk_phase` years later and adds `hk_beta` (9%, Psacharopoulos–Patrinos
+//!     2018) to the household's labour income: its own (`hk_base` 0) or the mean per adult (`hk_base` 1). It is new
+//!     production.
+//! - Version 4 (2026-12-07; DESIGN §8b.7 / §10-Q29; everything off by default):
+//!   * Reciprocity (`recip` = 1, DL only): what an account receives as owner is weighted by its contribution history.
+//!     Contribution rate of the month: firm = declared profit / sales; person = wage deposited in their distribution
+//!     address (own `wage_dist`, also on the owner's reclassified wage) / wage. What is received through the cascade
+//!     does not count. `ā` = EMA(contributed)/EMA(income) with half-life `recip_half` months (1 month = 1 epoch). `f =
+//!     max(f_min, min(1, ā/a*))`. `a*` (`recip_ref`): 0 = median of ā among the network's contributing accounts (ā >
+//!     0); 1 = for firms, the median of the contributing firms in their sector; for persons, that of the network.
+//!     Accounts without own income (adults without a wage): exempt, f = 1 (`recip_noinc` 0), or with ā = 0
+//!     (`recip_noinc` 1). Government, external suppliers, genesis, diaspora and agent providers: exempt (their
+//!     contribution is not observed). Distribution: the self-ownership W[j][j] does not change; the rest of the column
+//!     is split among the other owners in proportion to W[i][j]·f_i (nothing is destroyed). If no other owner has f >
+//!     0, account j itself keeps it.
+//!   * Response (`recip_resp` = β): once a year each subject account with f < 1 compares the benefit of reaching
+//!     `recip_over`·a* (what it recovers of its potential receipt as owner, times the fraction it keeps) with the cost
+//!     (what it contributes in addition, minus what it keeps through self-ownership; for firms, what it stops taking
+//!     out as wage). With m = benefit/cost, it joins (irreversibly) if its threshold U[0,1] < min(`recip_pmax`, β·(m −
+//!     1)). β = 0.2 anchor: +5 pp of take-up per +25 pp of match (Engelhardt–Kumar 2007) and +11 pp for a 50% match
+//!     (Duflo et al. 2006); `recip_pmax` 0.65: ~1/3 leave free money on the table (Choi–Laibson–Madrian 2011). Joining:
+//!     the person raises their `wage_dist` to over·a*; the firm declares at least over·a*·sales (cap: what is
+//!     distributable). Both go through the existing channels (labour supply, owner's effort).
+//! - Version 5 (2026-12-08; DESIGN §10-Q29, ESTUDIO_CRECIMIENTO §9f; everything off by default):
+//!   * `recip_v5` = "scope:unit:fixed_a*:k:monthly" (empty = v4). Scope 0 = all accounts (v4); 1 = firms only (persons
+//!     stay at f = 1); 2 = firms only, and the owner inherits the lowest f of their firms on everything they receive as
+//!     owner. Unit 0 = declared/sales (v4); 1 = declared/distributable (the month's profit before choosing how much to
+//!     declare: the model's proxy for true profit). fixed_a* > 0 fixes the firms' target (instead of the median). k: f
+//!     = max(f_min, min(1, ā/a*)^k). Monthly 1: the marginal benefit of raising f enters the monthly declaration
+//!     decision, as a premium per peso declared that is added to the perceived retention r_d: (s_b·pot_b [+ h_o·pot_o
+//!     with scope 2])·∂f/∂a / income (steady state of the moving average; the premium is perceived in full).
+//!   * Exit from DL (`growth.dl_exit`, DL only, without a circle): once a year a firm with an owner leaves DL for good
+//!     if `dl_exit`·[θ_s·(1 − r_owner) − s_b·f·pot/distributable] exceeds its threshold U[0,1] (the v3 rule, net of
+//!     what the firm's account receives as owner). Outside it neither exchanges nor distributes.
+//!   * Record of what is reassigned because of f < 1 by destination group (first recipient): persons with own income by
+//!     household quintile, adults without own income, firms, government (and public enterprises), abroad.
+//! - Version 6 (2026-12-08; DESIGN §10-Q27 and Q30, ESTUDIO_CRECIMIENTO §9g; everything off by default):
+//!   * Normal return with its own rate: in `dl:…:fl:ace`, `ace` 1 = ρ (`growth.rho`, as before) and a value in (0, 1)
+//!     is the rate r of the deduction r·K before distributing. With r < ρ investment is exempt only for the fraction
+//!     r/ρ of its marginal return.
+//!   * Owner's mean retention (`r_avg`, weighted by sales): what does not enter the cascade or the tax on what is
+//!     distributable (normal return, reserve `fl`, what is not declared), plus the firm's self-ownership over what does
+//!     enter. `r_owner` is still the marginal one. With `growth.exit_avg` 1 the exit from DL uses the mean wedge.
+//!   * Declaration anchored to the tax base (`anchor` 1, DESIGN §8c.6b): the profit of firms with an owner is declared
+//!     at a fixed fraction 1 − `tax_gap`, the same for DL (what enters the distribution address), `div` (the tax base)
+//!     and `prog` (the owner's profit in their taxable base; wages are declared in full in all three). The choice to
+//!     avoid (`eps_shift`) disappears: the gap is exogenous and equal for everyone. What is not declared stays entirely
+//!     with the owner (it is not wage: it does not go through `wage_dist`).
+//! The first year (`warmup`) all run without redistribution to fix `K0`; the regime starts afterwards.
+//! Usage: `crecimiento scenarios/crecimiento/x.toml` → `runs/<name>/<variant>.json`.
 
 use std::{fs, path::PathBuf, time::Instant};
 
@@ -219,61 +224,62 @@ struct Dl {
 #[derive(Deserialize, Clone)]
 #[serde(default)]
 struct Growth {
-    /// Tasa de retorno exigida (real, anual) y depreciación.
+    /// Required rate of return (real, annual) and depreciation.
     rho: f64,
     delta: f64,
-    /// Elasticidad de la sustitución de importaciones al capital.
+    /// Elasticity of import substitution to capital.
     phi: f64,
-    /// Piso de la fracción importada, relativo a la inicial.
+    /// Floor of the imported fraction, relative to the initial one.
     imp_floor: f64,
-    /// Años para cerrar la brecha entre capital deseado y actual.
+    /// Years to close the gap between desired and current capital.
     adj_years: f64,
-    /// Máximo de la utilidad del mes que la firma retiene para invertir.
+    /// Maximum share of the month's profit that the firm retains to invest.
     retain_max: f64,
-    /// Tasa del crédito; los depósitos cobran lo que pagan las firmas.
+    /// Credit rate; deposits earn what firms pay.
     r_loan: f64,
-    /// Rubro que vende bienes de capital y fracción local de la inversión (el resto se importa).
+    /// Sector that sells capital goods and local fraction of investment (the rest is imported).
     inv_kind: String,
     inv_local: f64,
-    /// Tasas de ahorro por quintil de ingreso per cápita (Dynan-Skinner-Zeldes 2004).
+    /// Saving rates by quintile of per capita income (Dynan-Skinner-Zeldes 2004).
     save: Vec<f64>,
-    /// Consumo anual sobre la riqueza.
+    /// Annual consumption out of wealth.
     wealth_mpc: f64,
-    /// Riqueza inicial en años de ingreso, escalada por la tasa de ahorro del quintil.
+    /// Initial wealth in years of income, scaled by the quintile's saving rate.
     wealth0: f64,
-    /// Fracción del consumo que se compra en comercios locales.
+    /// Fraction of consumption bought from local firms.
     local_share: f64,
-    /// Oferta laboral: elasticidad al sueldo neto y efecto ingreso del ingreso no ganado.
+    /// Labour supply: elasticity to the net wage and income effect of unearned income.
     e_lab: f64,
     e_inc: f64,
-    /// Elasticidad de la utilidad real (esfuerzo del dueño) a lo que el dueño retiene.
+    /// Elasticity of real profit (owner's effort) to what the owner keeps.
     eps_real: f64,
-    /// Microemprendimientos: curvatura, capital óptimo en años de ingreso medio del hogar, depreciación y fracción
-    /// máxima de la riqueza del hogar que se pone en el negocio.
+    /// Microenterprises: curvature, optimal capital in years of the household's mean income, depreciation and maximum
+    /// fraction of the household's wealth put into the business.
     micro_alpha: f64,
     micro_k: f64,
     micro_delta: f64,
     micro_wealth: f64,
     warmup_months: usize,
     cascade_tol: f64,
-    /// v3 capital humano: fracción más pobre de hogares que destina `hk` (quintiles bajos), costo de un año-escolar
-    /// adicional por hijo en años de ingreso per cápita medio, retorno minceriano por año, rezago hasta que la primera
-    /// cohorte entra al trabajo, años en que la cohorte tratada reemplaza a la fuerza laboral del hogar y tope de años
-    /// adicionales por hijo.
+    /// v3 human capital: poorest fraction of households that allocates `hk` (bottom quintiles), cost of one additional
+    /// school year per child in years of mean per capita income, Mincerian return per year, lag until the first cohort
+    /// enters work, years in which the treated cohort replaces the household's workforce, and cap on additional years
+    /// per child.
     hk_q: f64,
     hk_cost: f64,
     hk_beta: f64,
     hk_lag: f64,
     hk_phase: f64,
     hk_smax: f64,
-    /// v4 reciprocidad: tope de adhesión y sobre-cumplimiento de la meta a*.
+    /// v4 reciprocity: take-up cap and over-compliance with the target a*.
     recip_pmax: f64,
     recip_over: f64,
-    /// v4: 1 = los proveedores externos (venden a la red y no reparten) cuentan con ā = 0; 0 = exentos (f = 1).
+    /// v4: 1 = external suppliers (they sell to the network and do not distribute) count with ā = 0; 0 = exempt (f =
+    /// 1).
     recip_ext: f64,
-    /// v5: escala de la salida de DL de los comercios (0 = sin salida).
+    /// v5: scale of firms' exit from DL (0 = no exit).
     dl_exit: f64,
-    /// v6: 1 = la salida de DL usa la cuña media (con retorno normal) en vez de la marginal.
+    /// v6: 1 = the exit from DL uses the mean wedge (with normal return) instead of the marginal one.
     exit_avg: f64,
 }
 
@@ -324,120 +330,120 @@ struct Sweep {
     eps_shift: Vec<f64>,
     #[serde(default = "zero_v")]
     eta: Vec<f64>,
-    /// Vacío = solo `growth.eps_real`.
+    /// Empty = only `growth.eps_real`.
     #[serde(default)]
     eps_real: Vec<f64>,
     #[serde(default = "demand_v")]
     closure: Vec<String>,
     #[serde(default)]
     seeds: Vec<u64>,
-    /// Tope al sueldo del dueño en múltiplos del sueldo medio del rubro; 0 = sin tope.
+    /// Cap on the owner's wage in multiples of the sector's mean wage; 0 = no cap.
     #[serde(default = "zero_v")]
     owner_cap: Vec<f64>,
-    /// Saliencia de la tasa implícita de DL y de los impuestos (1 = se percibe entera).
+    /// Salience of the implicit rate of DL and of the taxes (1 = perceived in full).
     #[serde(default = "one_v")]
     salience: Vec<f64>,
     #[serde(default = "one_v")]
     sal_tax: Vec<f64>,
-    /// Vida media del aprendizaje de la tasa, en años; 0 = no aprenden.
+    /// Half-life of learning the rate, in years; 0 = they do not learn.
     #[serde(default = "zero_v")]
     sal_half: Vec<f64>,
-    /// Fracción de la cascada recibida que se percibe como ingreso ganado.
+    /// Fraction of the cascade received that is perceived as earned income.
     #[serde(default = "zero_v")]
     earned: Vec<f64>,
-    /// θ propio de la decisión de eludir (declarar o sacar como sueldo); 0 = el mismo θ del régimen.
-    /// La literatura dice que eludir es prestar atención: θ_shift = 1 (ESTUDIO_CRECIMIENTO §9).
+    /// θ specific to the avoidance decision (declare or take out as wage); 0 = the same θ as the regime. The literature
+    /// says that avoiding is paying attention: θ_shift = 1 (ESTUDIO_CRECIMIENTO §9).
     #[serde(default = "zero_v")]
     sal_shift: Vec<f64>,
-    /// θ propio de la tasa sobre el sueldo (canal wd en DL, tramo alto en prog); 0 = el mismo θ del régimen.
+    /// θ specific to the rate on the wage (wd channel in DL, top bracket in prog); 0 = the same θ as the regime.
     #[serde(default = "zero_v")]
     sal_wage: Vec<f64>,
-    /// Fracción de hogares con microemprendimiento; 0 = sin el canal.
+    /// Fraction of households with a microenterprise; 0 = without the channel.
     #[serde(default = "zero_v")]
     micro: Vec<f64>,
     #[serde(default = "zero_v")]
     mpi: Vec<f64>,
-    /// Años de entrada gradual (DL: adopción por cuenta; impuestos: τ lineal); 0 = escalón.
+    /// Years of gradual entry (DL: adoption by account; taxes: linear τ); 0 = step.
     #[serde(default = "zero_v")]
     ramp: Vec<f64>,
-    /// Años de habituación de la percepción por referencia; 0 = sin referencia.
+    /// Years of habituation of reference-based perception; 0 = no reference.
     #[serde(default = "zero_v")]
     adapt: Vec<f64>,
-    /// Umbral de la cuña que no se percibe sobre la referencia (con `adapt`).
+    /// Threshold of the wedge that is not perceived above the reference (with `adapt`).
     #[serde(default = "zero_v")]
     jnd: Vec<f64>,
-    /// Fracción de empleados privados reemplazada por agentes al final; 0 = sin automatización.
+    /// Fraction of private employees replaced by agents at the end; 0 = no automation.
     #[serde(default = "zero_v")]
     auto: Vec<f64>,
-    /// Fracción del sueldo ahorrado que cobra un proveedor de agentes externo.
+    /// Fraction of the wage saved that is collected by an external agent provider.
     #[serde(default = "zero_v")]
     agent_cut: Vec<f64>,
-    /// v2: fracción del gasto en agentes que cobra un proveedor local (con dueño local).
+    /// v2: fraction of spending on agents collected by a local provider (with a local owner).
     #[serde(default = "zero_v")]
     agent_dom: Vec<f64>,
-    /// v2: fracción del gasto en proveedores externos que va a proveedores que son cuenta de DL (solo bajo DL).
+    /// v2: fraction of spending on external providers that goes to providers that are a DL account (only under DL).
     #[serde(default = "zero_v")]
     agent_pref: Vec<f64>,
-    /// v2: margen (valor agregado) del proveedor de agentes sobre su ingreso.
+    /// v2: margin (value added) of the agent provider on its revenue.
     #[serde(default = "half")]
     agent_margin: f64,
-    /// v2: fracción de lo recaudado por div y prog que no vuelve a los hogares.
+    /// v2: fraction of what div and prog collect that does not return to households.
     #[serde(default = "zero_v")]
     tax_leak: Vec<f64>,
-    /// v2: probabilidad de derogación del impuesto en cada período de 4 años.
+    /// v2: probability of repeal of the tax in each 4-year period.
     #[serde(default = "zero_v")]
     repeal: Vec<f64>,
-    /// v2: entrada a DL por rubro (círculos productivos), con `ramp` > 0.
+    /// v2: entry into DL by sector (productive circles), with `ramp` > 0.
     #[serde(default = "zero_v")]
     circ: Vec<f64>,
-    /// v2: preferencia de compra por comercios en DL, con `ramp` > 0.
+    /// v2: purchase preference for firms in DL, with `ramp` > 0.
     #[serde(default = "zero_v")]
     buy_pref: Vec<f64>,
-    /// v3: círculos con adopción parcial persistente. Fracción de rubros privados (elegidos al azar por semilla) que
-    /// adoptan DL completos; los demás nunca. 0 = toda la economía. En `div` el impuesto grava solo esos rubros.
+    /// v3: circles with persistent partial adoption. Fraction of private sectors (chosen at random by seed) that adopt
+    /// DL entirely; the others never do. 0 = the whole economy. In `div` the tax is levied only on those sectors.
     #[serde(default = "zero_v")]
     circ_frac: Vec<f64>,
-    /// v3: 1 = todos los adultos tienen cuenta como consumidores (comprar a un comercio del círculo deja propiedad);
-    /// 0 = solo los miembros del círculo (empleados y dueños de sus comercios).
+    /// v3: 1 = all adults have an account as consumers (buying from a firm of the circle leaves ownership); 0 = only
+    /// the members of the circle (employees and owners of its firms).
     #[serde(default = "zero_v")]
     circ_cons: Vec<f64>,
-    /// v3: elusión por salida del círculo. Cada comercio (y cada empleado, por el canal wd) tiene un umbral U(0,1) y
-    /// sale del círculo, para siempre, cuando `circ_exit` × cuña percibida lo supera.
+    /// v3: avoidance by leaving the circle. Each firm (and each employee, through the wd channel) has a threshold
+    /// U(0,1) and leaves the circle, for good, when `circ_exit` × perceived wedge exceeds it.
     #[serde(default = "zero_v")]
     circ_exit: Vec<f64>,
-    /// v3: capital humano. Fracción del ingreso redistributivo que reciben los hogares de los quintiles bajos y que va
-    /// a escolaridad/salud de los hijos.
+    /// v3: human capital. Fraction of the redistributive income received by households in the bottom quintiles that
+    /// goes to their children's schooling/health.
     #[serde(default = "zero_v")]
     hk: Vec<f64>,
-    /// v3: base de ingreso sobre la que rinde la escolaridad: 0 = lo que ganan hoy los adultos del hogar (margen
-    /// intensivo); 1 = lo que gana en promedio un adulto de la economía (incluye el margen extensivo: conseguir empleo).
+    /// v3: income base on which schooling pays off: 0 = what the household's adults earn today (intensive margin); 1 =
+    /// what an adult in the economy earns on average (includes the extensive margin: getting a job).
     #[serde(default = "zero_v")]
     hk_base: Vec<f64>,
-    /// v4: reciprocidad (DESIGN §8b.7); 1 = activa (solo DL).
+    /// v4: reciprocity (DESIGN §8b.7); 1 = active (DL only).
     #[serde(default = "zero_v")]
     recip: Vec<f64>,
-    /// v4: a* de la red (0) o del rubro para comercios (1).
+    /// v4: a* of the network (0) or, for firms, of the sector (1).
     #[serde(default = "zero_v")]
     recip_ref: Vec<f64>,
-    /// v4: piso f_min del factor de reciprocidad.
+    /// v4: floor f_min of the reciprocity factor.
     #[serde(default = "zero_v")]
     recip_fmin: Vec<f64>,
-    /// v4: β de la respuesta de adhesión (0 = sin respuesta).
+    /// v4: β of the take-up response (0 = no response).
     #[serde(default = "zero_v")]
     recip_resp: Vec<f64>,
-    /// v4: vida media de la media móvil del aporte, en meses (épocas).
+    /// v4: half-life of the moving average of the contribution, in months (epochs).
     #[serde(default = "six_v")]
     recip_half: Vec<f64>,
-    /// v4: 0 = cuentas sin ingreso propio exentas (f = 1); 1 = cuentan con ā = 0.
+    /// v4: 0 = accounts without own income exempt (f = 1); 1 = they count with ā = 0.
     #[serde(default = "zero_v")]
     recip_noinc: Vec<f64>,
-    /// v5: variantes "alcance:unidad:a*fijo:k:mensual" (vacío = v4).
+    /// v5: variants "scope:unit:fixed_a*:k:monthly" (empty = v4).
     #[serde(default = "empty_s")]
     recip_v5: Vec<String>,
-    /// v6: 1 = declaración anclada a la base tributaria (DL, div y prog con la misma brecha `tax_gap`).
+    /// v6: 1 = declaration anchored to the tax base (DL, div and prog with the same gap `tax_gap`).
     #[serde(default = "zero_v")]
     anchor: Vec<f64>,
-    /// v6: brecha tributaria: fracción de la utilidad que no se declara (con `anchor` 1).
+    /// v6: tax gap: fraction of profit that is not declared (with `anchor` 1).
     #[serde(default = "zero_v")]
     tax_gap: Vec<f64>,
 }
@@ -479,8 +485,8 @@ fn to_x(f: f64) -> i64 {
 #[derive(Clone, Copy, Debug)]
 enum Regime {
     None,
-    /// `fl`: fracción de la utilidad declarada que el dueño retiene antes de la cascada.
-    /// `ace`: el retorno normal del capital (r·K) queda fuera de la cascada; 0 = no, ≥ 1 = r = ρ, (0, 1) = esa r.
+    /// `fl`: fraction of declared profit that the owner keeps before the cascade.
+    /// `ace`: the normal return on capital (r·K) stays out of the cascade; 0 = no, ≥ 1 = r = ρ, (0, 1) = that r.
     Dl { x_min: f64, x_ag: f64, wd: f64, fl: f64, ace: f64 },
     Div { tau: f64, ace: bool },
     Prog { tau: f64 },
@@ -488,7 +494,7 @@ enum Regime {
 
 fn parse_regime(r: &str) -> Regime {
     let p: Vec<&str> = r.split(':').collect();
-    let f = |i: usize| p[i].parse::<f64>().expect("número en el régimen");
+    let f = |i: usize| p[i].parse::<f64>().expect("number in the regime");
     match p[0] {
         "none" => Regime::None,
         "dl" => {
@@ -497,7 +503,7 @@ fn parse_regime(r: &str) -> Regime {
         }
         "div" => Regime::Div { tau: f(1), ace: p.len() > 2 && f(2) > 0.0 },
         "prog" => Regime::Prog { tau: f(1) },
-        _ => panic!("régimen desconocido: {r}"),
+        _ => panic!("unknown regime: {r}"),
     }
 }
 
@@ -506,7 +512,7 @@ struct Job {
     regime: String,
     eps: f64,
     eta: f64,
-    /// Elasticidad del esfuerzo del dueño (pisa `growth.eps_real`).
+    /// Elasticity of the owner's effort (overrides `growth.eps_real`).
     er: f64,
     closure: String,
     seed: u64,
@@ -541,20 +547,20 @@ struct Job {
     recip_resp: f64,
     recip_half: f64,
     recip_noinc: f64,
-    /// v5: alcance, unidad, a* fijo (0 = mediana), exponente k y canal mensual.
+    /// v5: scope, unit, fixed a* (0 = median), exponent k and monthly channel.
     rc_v5: String,
     rc_scope: f64,
     rc_unit: f64,
     rc_fix: f64,
     rc_k: f64,
     rc_mon: f64,
-    /// v6: declaración anclada a la base tributaria y brecha.
+    /// v6: declaration anchored to the tax base, and gap.
     anchor: f64,
     gap: f64,
 }
 
 impl Job {
-    /// Sufijo del archivo con los parámetros de saliencia y microemprendimiento que no están en su valor neutro.
+    /// File suffix with the salience and microenterprise parameters that are not at their neutral value.
     fn suffix(&self) -> String {
         let mut x = String::new();
         if self.cap > 0.0 {
@@ -617,8 +623,7 @@ impl Job {
     }
 }
 
-/// Retención percibida: el agente ve la fracción θ de la tasa `1 − r`.
-/// Impuesto a la fracción `f` de su τ (entrada lineal); DL no cambia.
+/// Tax at the fraction `f` of its τ (linear entry); DL does not change.
 fn scaled(r: Regime, f: f64) -> Regime {
     match r {
         Regime::Div { tau, ace } => Regime::Div { tau: tau * f, ace },
@@ -627,13 +632,14 @@ fn scaled(r: Regime, f: f64) -> Regime {
     }
 }
 
+/// Perceived retention: the agent sees the fraction θ of the rate `1 − r`.
 fn perceived(r: f64, th: f64) -> f64 {
     1.0 - th * (1.0 - r)
 }
 
 fn main() {
-    let path = std::env::args().nth(1).expect("uso: crecimiento <escenario.toml>");
-    let mut sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("leer escenario")).expect("TOML válido");
+    let path = std::env::args().nth(1).expect("usage: crecimiento <scenario.toml>");
+    let mut sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
     let k = sc.pop.scale;
     if k != 1.0 {
         let n = |x: usize| ((x as f64 * k).round() as usize).max(1);
@@ -652,7 +658,7 @@ fn main() {
     let seeds = if sc.sweep.seeds.is_empty() { vec![sc.seed] } else { sc.sweep.seeds.clone() };
     let mut jobs: Vec<Job> = Vec::new();
     for r in &sc.sweep.regimes {
-        // Sin redistribución, eps y eta no cambian nada: una sola variante.
+        // Without redistribution, eps and eta change nothing: a single variant.
         let none = matches!(parse_regime(r), Regime::None);
         let eps: Vec<f64> = if none { vec![0.0] } else { sc.sweep.eps_shift.clone() };
         let eta: Vec<f64> = if none { vec![0.0] } else { sc.sweep.eta.clone() };
@@ -663,7 +669,7 @@ fn main() {
                     for c in &sc.sweep.closure {
                         for &cap in if none { &[0.0][..] } else { &sc.sweep.owner_cap[..] } {
                             for (micro, mpi) in sc.sweep.micro.iter().flat_map(|&m| sc.sweep.mpi.iter().filter(move |&&v| m > 0.0 || v == 0.0).map(move |&v| (m, v))) {
-                                // La saliencia solo cambia algo en su régimen; `none` corre una vez por micro.
+                                // Salience only changes something in its own regime; `none` runs once per micro.
                                 let dl = r.starts_with("dl");
                                 let sals: &[f64] = if dl { &sc.sweep.salience } else { &[1.0] };
                                 let salts: &[f64] = if !dl && !none { &sc.sweep.sal_tax } else { &[1.0] };
@@ -673,7 +679,7 @@ fn main() {
                                     for &sal_tax in salts {
                                         for &half in halves {
                                             if half > 0.0 && (if dl { sal } else { sal_tax }) >= 1.0 {
-                                                continue; // aprender no cambia nada si ya perciben todo
+                                                continue; // learning changes nothing if they already perceive everything
                                             }
                                             let shifts: &[f64] = if none { &[0.0] } else { &sc.sweep.sal_shift };
                                             let wages: &[f64] = if none { &[0.0] } else { &sc.sweep.sal_wage };
@@ -709,7 +715,7 @@ fn main() {
             }
         }
     }
-    // v2: cada eje nuevo solo se abre donde cambia algo.
+    // v2: each new axis is only opened where it changes something.
     let mut jobs2: Vec<Job> = Vec::new();
     let zero = [0.0];
     let empty = empty_s();
@@ -725,7 +731,8 @@ fn main() {
                 for &tax_leak in if tax { &w.tax_leak[..] } else { &zero[..] } {
                     for &repeal in if tax { &w.repeal[..] } else { &zero[..] } {
                         for &circ in if dl && j.ramp > 0.0 { &w.circ[..] } else { &zero[..] } {
-                            // v3: el círculo parcial aplica a DL y al impuesto sectorial (div); prog es siempre general.
+                            // v3: the partial circle applies to DL and to the sectoral tax (div); prog is always
+                            // general.
                             for &circ_frac in if dl || div { &w.circ_frac[..] } else { &zero[..] } {
                                 let cm = circ_frac > 0.0;
                                 for &circ_cons in if dl && cm { &w.circ_cons[..] } else { &zero[..] } {
@@ -733,7 +740,7 @@ fn main() {
                                         for &buy_pref in if dl && (j.ramp > 0.0 || cm) { &w.buy_pref[..] } else { &zero[..] } {
                                             for &hk in if none { &zero[..] } else { &w.hk[..] } {
                                                 for &hk_base in if hk > 0.0 { &w.hk_base[..] } else { &zero[..] } {
-                                                    // v4: reciprocidad, solo DL y sin círculo parcial.
+                                                    // v4: reciprocity, DL only and without a partial circle.
                                                     for &recip in if dl && circ_frac == 0.0 { &w.recip[..] } else { &zero[..] } {
                                                         let rc = recip > 0.0;
                                                         for &recip_ref in if rc { &w.recip_ref[..] } else { &zero[..] } {
@@ -742,9 +749,9 @@ fn main() {
                                                                     for &recip_half in if rc { &w.recip_half[..] } else { &[6.0][..] } {
                                                                         for &recip_noinc in if rc { &w.recip_noinc[..] } else { &zero[..] } {
                                                                             for v5 in if rc { &w.recip_v5[..] } else { &empty[..] } {
-                                                                                let p: Vec<f64> = if v5.is_empty() { vec![0.0, 0.0, 0.0, 1.0, 0.0] } else { v5.split(':').map(|x| x.parse().expect("recip_v5: número")).collect() };
-                                                                                assert_eq!(p.len(), 5, "recip_v5 = alcance:unidad:a*fijo:k:mensual");
-                                                                                // v6: anclaje a la base tributaria (DL, div y prog, sin círculo).
+                                                                                let p: Vec<f64> = if v5.is_empty() { vec![0.0, 0.0, 0.0, 1.0, 0.0] } else { v5.split(':').map(|x| x.parse().expect("recip_v5: number")).collect() };
+                                                                                assert_eq!(p.len(), 5, "recip_v5 = scope:unit:fixed_a*:k:monthly");
+                                                                                // v6: anchoring to the tax base (DL, div and prog, without a circle).
                                                                                 for &anchor in if (dl || tax) && circ_frac == 0.0 { &w.anchor[..] } else { &zero[..] } {
                                                                                     for &gap in if anchor > 0.0 { &w.tax_gap[..] } else { &zero[..] } {
                                                                                         jobs2.push(Job { agent_dom, agent_pref, tax_leak, repeal, circ, buy_pref, circ_frac, circ_cons, circ_exit, hk, hk_base, recip, recip_ref, recip_fmin, recip_resp, recip_half, recip_noinc, rc_v5: v5.clone(), rc_scope: p[0], rc_unit: p[1], rc_fix: p[2], rc_k: p[3], rc_mon: p[4], anchor, gap, ..j.clone() });
@@ -774,9 +781,9 @@ fn main() {
     if let Some(o) = &only {
         jobs.retain(|j| j.regime.contains(o.as_str()));
     }
-    eprintln!("{} corridas", jobs.len());
+    eprintln!("{} runs", jobs.len());
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    // Las de DL son las más lentas: primero.
+    // The DL ones are the slowest: they go first.
     jobs.sort_by_key(|j| !j.regime.starts_with("dl"));
     jobs.reverse();
     let queue = std::sync::Mutex::new(jobs);
@@ -791,21 +798,21 @@ fn main() {
                     continue;
                 }
                 run(sc, &j, &file);
-                eprintln!("{} listo en {:.0}s", file.display(), t.elapsed().as_secs_f64());
+                eprintln!("{} done in {:.0}s", file.display(), t.elapsed().as_secs_f64());
             });
         }
     });
 }
 
-// ---------- Agentes ----------
+// ---------- Agents ----------
 
 struct Adult {
     id: AccountId,
     hh: usize,
-    /// Sueldo anual a jornada completa.
+    /// Annual full-time wage.
     wage: f64,
     employer: Option<AccountId>,
-    /// Horas relativas (M4).
+    /// Relative hours (M4).
     ell: f64,
 }
 
@@ -820,11 +827,11 @@ struct Biz {
     debt: f64,
     imp: f64,
     sales_ann: f64,
-    /// Retención efectiva del dueño sobre la utilidad marginal y factor de esfuerzo resultante.
+    /// Owner's effective retention on marginal profit and resulting effort factor.
     r_owner: f64,
-    /// Retención sobre el retorno marginal del capital (M2); difiere de `r_owner` con `ace`.
+    /// Retention on the marginal return on capital (M2); differs from `r_owner` with `ace`.
     r_inv: f64,
-    /// v6: retención media (incluye el retorno normal que queda fuera de la cascada).
+    /// v6: mean retention (includes the normal return that stays out of the cascade).
     r_avg: f64,
     effort: f64,
 }
@@ -865,17 +872,17 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         _ => (0.0, 0.0),
     };
     let ace = ace_r > 0.0;
-    // v6: fracción del retorno marginal de la inversión que queda exenta (r/ρ).
+    // v6: fraction of the marginal return on investment that is exempt (r/ρ).
     let ace_a = (ace_r / g.rho).min(1.0);
     let anchored = job.anchor > 0.0 && job.circ_frac == 0.0;
     let is_dl = matches!(regime, Regime::Dl { .. });
     let mut s = State::new(Params { x_min: to_x(x_min), dust_min: sc.dl.dust_min, min_per_relation: true, reserve_max: U / 2 });
     let x_ag = to_x(x_ag);
-    // DL activo: se enciende al terminar el calentamiento.
+    // DL active: it is switched on when the warm-up ends.
     let mut dl_on = false;
     let ex = |s: &mut State, on: bool, a: AccountId, b: AccountId, x: i64| {
         if on {
-            s.exchange(a, b, x, x).expect("intercambio válido");
+            s.exchange(a, b, x, x).expect("valid exchange");
         }
     };
 
@@ -884,7 +891,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
     let diaspora = s.create_account();
     let suppliers: Vec<AccountId> = sc.kinds.iter().map(|_| s.create_account()).collect();
 
-    // Hogares y adultos.
+    // Households and adults.
     let mut hh_size = Vec::with_capacity(sc.pop.households);
     let mut hh_adults: Vec<Vec<usize>> = Vec::new();
     let mut adults: Vec<Adult> = Vec::new();
@@ -902,7 +909,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
     let n_hh = sc.pop.households;
     let n_ad = adults.len();
 
-    // Comercios.
+    // Firms.
     let mut biz: Vec<Biz> = Vec::new();
     let mut by_kind: Vec<Vec<usize>> = vec![Vec::new(); sc.kinds.len()];
     for (k, kd) in sc.kinds.iter().enumerate() {
@@ -940,7 +947,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         .collect();
     let inv_k = sc.kinds.iter().position(|kd| kd.kind == g.inv_kind).filter(|&k| !by_kind[k].is_empty());
 
-    // Empleo.
+    // Employment.
     let mut free: Vec<usize> = (0..n_ad).collect();
     for i in (1..free.len()).rev() {
         free.swap(i, rng.random_range(0..=i));
@@ -969,7 +976,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         }
     }
 
-    // Remesas, transferencias y subsistencia por hogar (anual).
+    // Remittances, transfers and subsistence per household (annual).
     let mut remit = vec![0.0; n_hh];
     let receivers: Vec<usize> = (0..n_hh).filter(|_| rng.random::<f64>() < sc.ext.remittance_household_share).collect();
     let weights: Vec<f64> = receivers.iter().map(|_| lognormal(&mut rng, 1.0, 0.8)).collect();
@@ -980,7 +987,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
     let transfer = sc.gov.transfers / n_hh as f64;
     let subsist: Vec<f64> = hh_size.iter().map(|&z| z * (sc.hh.subsistence_per_capita + sc.hh.imputed_rent_per_capita)).collect();
 
-    // Dueños.
+    // Owners.
     let mut rich: Vec<usize> = (0..n_ad).collect();
     rich.sort_by(|&a, &b| {
         let v = |i: usize| adults[i].wage + remit[adults[i].hh] / hh_adults[adults[i].hh].len() as f64;
@@ -992,13 +999,13 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             b.owner = Some(rich[rng.random_range(0..rich.len())]);
         }
     }
-    // v2: proveedores de agentes (cuentas propias; el local tiene un dueño rico, con RNG aparte).
+    // v2: agent providers (accounts of their own; the local one has a rich owner, with a separate RNG).
     let prov_dom = s.create_account();
     let prov_for = s.create_account();
     let prov_owner = rich[ChaCha8Rng::seed_from_u64(job.seed ^ 0x70726f76).random_range(0..rich.len())];
-    // v3: círculo parcial persistente (RNG aparte). `in_circ`: el comercio está en el círculo (en DL, o gravado por el
-    // impuesto sectorial); `member`: adulto empleado o dueño de un comercio del círculo al inicio. Las empresas
-    // públicas y el gobierno quedan afuera.
+    // v3: persistent partial circle (separate RNG). `in_circ`: the firm is in the circle (in DL, or taxed by the
+    // sectoral tax); `member`: adult employed by or owning a firm of the circle at the start. Public enterprises and
+    // the government stay outside.
     let circ_mode = job.circ_frac > 0.0 && (is_dl || matches!(regime, Regime::Div { .. }));
     let mut kind_in = vec![true; sc.kinds.len()];
     if circ_mode {
@@ -1044,10 +1051,10 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         .collect();
     let gov_total: f64 = sc.kinds.iter().enumerate().filter(|(k, _)| !by_kind[*k].is_empty()).map(|(_, kd)| kd.gov_share).sum();
 
-    // Riqueza inicial y presupuesto: por ingreso monetario sin utilidades (aún desconocidas).
+    // Initial wealth and budget: by monetary income without profits (still unknown).
     let save_of = |rank_frac: f64| g.save[((rank_frac * g.save.len() as f64) as usize).min(g.save.len() - 1)];
     let mut wealth = vec![0.0f64; n_hh];
-    let mut budget = vec![0.0f64; n_ad]; // gasto local diario por adulto
+    let mut budget = vec![0.0f64; n_ad]; // daily local spending per adult
     {
         let y: Vec<f64> = (0..n_hh).map(|h| hh_adults[h].iter().map(|&i| adults[i].wage).sum::<f64>() + remit[h] + transfer).collect();
         let mut ord: Vec<usize> = (0..n_hh).collect();
@@ -1063,14 +1070,14 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         }
     }
 
-    // Arranque de DL: la génesis avala al gobierno, un comercio por rubro y algunos adultos.
+    // DL bootstrap: the genesis endorses the government, one firm per sector and some adults.
     let boot_ids: Vec<AccountId> = std::iter::once(gov)
         .chain(by_kind.iter().filter_map(|ids| ids.first().map(|&b| biz[b].id)))
         .chain((0..5.min(n_ad)).map(|k| adults[k * 97 % n_ad].id))
         .collect();
 
     let months = sc.years * 12 + g.warmup_months;
-    // Gradualidad: momento de entrada a DL de cada cuenta (RNG aparte; con ramp = 0 todas en 0).
+    // Gradualness: time of entry into DL of each account (separate RNG; with ramp = 0 all at 0).
     let mut t_ad = vec![0.0f64; s.len()];
     if job.ramp > 0.0 && is_dl {
         let mut arng = ChaCha8Rng::seed_from_u64(job.seed ^ 0x72616d70);
@@ -1078,7 +1085,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             t_ad[id as usize] = arng.random::<f64>() * job.ramp;
         }
         if job.circ > 0.0 {
-            // Círculos: cada rubro entra junto, y sus empleados con él.
+            // Circles: each sector enters together, and its employees with it.
             let tk: Vec<f64> = sc.kinds.iter().map(|_| arng.random::<f64>() * job.ramp).collect();
             for b in &biz {
                 t_ad[b.id as usize] = tk[b.kind];
@@ -1094,7 +1101,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         }
     }
     if circ_mode && is_dl {
-        // v3: fuera del círculo nunca se entra. Con `circ_cons` todos los adultos tienen cuenta como consumidores.
+        // v3: outside the circle nobody ever enters. With `circ_cons` all adults have an account as consumers.
         let inf = f64::INFINITY;
         t_ad[gov as usize] = inf;
         for (bi, b) in biz.iter().enumerate() {
@@ -1109,42 +1116,43 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         }
     }
     let boot_ids: Vec<AccountId> = boot_ids.into_iter().filter(|&id| t_ad[id as usize].is_finite()).collect();
-    // v3: capital humano. Gasto del año en curso, historia anual, ganancia de ingreso (β × años maduros por hijo) y
-    // costo de un año-escolar adicional (se fija al cerrar el calentamiento).
+    // v3: human capital. Spending of the current year, annual history, income gain (β × matured years per child) and
+    // cost of one additional school year (fixed when the warm-up closes).
     let mut hk_cur = vec![0.0f64; n_hh];
     let mut hk_hist: Vec<Vec<f64>> = Vec::new();
     let mut hk_gain = vec![0.0f64; n_hh];
     let mut hk_c = 0.0f64;
     let kids: Vec<f64> = (0..n_hh).map(|h| (hh_size[h] - hh_adults[h].len() as f64).max(1.0)).collect();
-    // v4: reciprocidad (DESIGN §8b.7). Por cuenta: aporte e ingreso propio del mes, sus medias móviles, el recibo
-    // potencial como dueña (W sin f), la meta a* y el factor f vigente; adhesión (respuesta) y `wage_dist` propio.
+    // v4: reciprocity (DESIGN §8b.7). Per account: contribution and own income of the month, their moving averages, the
+    // potential receipt as owner (W without f), the target a* and the factor f in force; take-up (response) and own
+    // `wage_dist`.
     let rc_on = job.recip > 0.0 && is_dl;
-    // v5: salida de DL (sin círculo) y seguimiento de medias móviles (también con la regla apagada, para la salida).
+    // v5: exit from DL (without a circle) and tracking of moving averages (also with the rule off, for the exit).
     let exit_on = g.dl_exit > 0.0 && is_dl && !circ_mode;
     let track = rc_on || exit_on;
     let scope = job.rc_scope.round() as i32;
     let rc_k = job.rc_k.max(1e-9);
     let fof = |ab: f64, t: f64| if t <= 0.0 { 1.0 } else { (ab / t).min(1.0).max(0.0).powf(rc_k).max(job.recip_fmin) };
-    // ∂f/∂ā (0 si ya cumple la meta o si f está en el piso).
+    // ∂f/∂ā (0 if it already meets the target or if f is at the floor).
     let dfda = |ab: f64, t: f64| if t <= 0.0 || ab >= t || (ab / t).max(0.0).powf(rc_k) <= job.recip_fmin { 0.0 } else { rc_k * (ab / t).max(0.0).powf(rc_k - 1.0) / t };
     let na = s.len();
     let rc_alpha = 1.0 - 0.5f64.powf(1.0 / job.recip_half.max(1e-9));
     let (mut rc_d, mut rc_i) = (vec![0.0f64; na], vec![0.0f64; na]);
     let (mut ema_d, mut ema_i, mut ema_pot) = (vec![0.0f64; na], vec![0.0f64; na], vec![0.0f64; na]);
     let mut rc_seen = vec![false; na];
-    let mut rc_dm = vec![0.0f64; biz.len()]; // distribuible del mes (comercios) y su media móvil
+    let mut rc_dm = vec![0.0f64; biz.len()]; // distributable of the month (firms) and its moving average
     let mut ema_dist = vec![0.0f64; biz.len()];
     let mut rc_f = vec![1.0f64; na];
     let mut rc_t = vec![0.0f64; na];
     let mut rc_subj = vec![false; na];
     let mut rc_astar = 0.0f64;
     let mut comply = vec![false; na];
-    let mut rc_rd = vec![(1.0f64, 1.0f64); biz.len()]; // (r_d, r_w) del último mes
+    let mut rc_rd = vec![(1.0f64, 1.0f64); biz.len()]; // (r_d, r_w) of the last month
     let mut wdi = vec![wd; n_ad];
     let mut rrng = ChaCha8Rng::seed_from_u64(job.seed ^ 0x7265636970);
     let u_rc: Vec<f64> = (0..na).map(|_| rrng.random::<f64>()).collect();
-    // v5: ā vigente, grupo de destino de cada cuenta (0–4 quintil del hogar, 5 sin ingreso propio, 6 comercio,
-    // 7 gobierno y empresas públicas, 8 exterior) y quintil de cada hogar (del último año).
+    // v5: ā in force, destination group of each account (0–4 household quintile, 5 without own income, 6 firm, 7
+    // government and public enterprises, 8 abroad) and quintile of each household (from the last year).
     let mut rc_ab = vec![0.0f64; na];
     let owners: Vec<usize> = {
         let mut v: Vec<usize> = biz.iter().filter_map(|b| b.owner).collect();
@@ -1159,7 +1167,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         grp[b.id as usize] = if b.owner.is_some() { 6 } else { 7 };
     }
     grp[prov_dom as usize] = 6;
-    // Ingreso disponible por rubro (empleados y dueños de cada rubro; el último índice es el gobierno).
+    // Disposable income by sector (employees and owners of each sector; the last index is the government).
     let nk = sc.kinds.len();
     let mut attach: Vec<Option<usize>> = adults.iter().map(|a| a.employer.and_then(|e| if e == gov { Some(nk) } else { ix.get(&e).map(|&bi| biz[bi].kind) })).collect();
     for b in &biz {
@@ -1169,27 +1177,28 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
     }
     let n_attach: Vec<f64> = (0..=nk).map(|k| attach.iter().filter(|&&x| x == Some(k)).count() as f64).collect();
     let mut kinc = vec![0.0f64; nk + 1];
-    // v2: ciclo político (RNG aparte). pol[t] = 1 si el impuesto rige en el período t de 4 años.
+    // v2: political cycle (separate RNG). pol[t] = 1 if the tax is in force in 4-year period t.
     let mut prng = ChaCha8Rng::seed_from_u64(job.seed ^ 0x706f6c);
     let pol: Vec<f64> = (0..sc.years / 4 + 2).map(|t| if t == 0 || prng.random::<f64>() >= job.repeal { 1.0 } else { 0.0 }).collect();
     let base_regime = regime;
-    // Automatización: umbral de cada empleado privado (RNG aparte); se reemplaza cuando auto·t/years lo supera.
+    // Automation: threshold of each private employee (separate RNG); they are replaced when auto·t/years exceeds it.
     let mut xrng = ChaCha8Rng::seed_from_u64(job.seed ^ 0x6167656e74);
     let u_auto: Vec<f64> = adults.iter().map(|a| if a.employer.is_some_and(|e| e != gov) { xrng.random::<f64>() } else { 2.0 }).collect();
     let mut displaced = vec![false; n_ad];
     let (mut w_ref, mut w_last) = (0.0f64, 0.0f64);
-    let mut gov_extra = 0.0f64; // utilidad pública y cascada del gobierno, que gasta el mes siguiente
+    let mut gov_extra = 0.0f64; // public profit and the government's cascade, which it spends the following month
     let mut series = String::new();
-    // Ingreso per cápita por hogar en el año 0 y el último, y ventas de los comercios de cada hogar (H3/H4).
+    // Per capita income by household in year 0 and the last one, and sales of each household's firms (H3/H4).
     let (mut pc0, mut pc_last, mut own) = (Vec::new(), Vec::new(), vec![0.0f64; n_hh]);
     let t0 = Instant::now();
-    // Acumuladores anuales.
+    // Annual accumulators.
     let mut acc = YearAcc { inc_h: vec![0.0; n_hh], rd_g: vec![0.0; 9], rd_l: vec![0.0; 9], ..Default::default() };
     let mut pov_line = 0.0f64;
-    let mut unearned = vec![0.0f64; n_ad]; // ingreso no ganado del mes (cascada + devolución), para M4
+    let mut unearned = vec![0.0f64; n_ad]; // unearned income of the month (cascade + rebate), for M4
     let mut r_wage = vec![1.0f64; n_ad];
-    let mut median_inc = 0.0f64; // mediana mensual del ingreso de adultos antes de impuesto (régimen prog)
-    // Microemprendimientos: qué hogares tienen proyecto (RNG aparte, para no alterar la población), capital y escala.
+    let mut median_inc = 0.0f64; // monthly median of adults' pre-tax income (prog regime)
+    // Microenterprises: which households have a project (separate RNG, so as not to alter the population), capital and
+    // scale.
     let mut mrng = ChaCha8Rng::seed_from_u64(job.seed ^ 0x6d6963726f);
     let has_micro: Vec<bool> = (0..n_hh).map(|_| mrng.random::<f64>() < job.micro).collect();
     let mut mk = vec![0.0f64; n_hh];
@@ -1198,19 +1207,19 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
 
     for month in 0..months {
         let active = month >= g.warmup_months;
-        // Saliencia del mes: θ0 del régimen, que converge a 1 si los agentes aprenden.
-        // `sal_shift` y `sal_wage` > 0 dan un θ0 propio a la elusión y al sueldo, con el mismo aprendizaje.
+        // Salience of the month: θ0 of the regime, which converges to 1 if agents learn. `sal_shift` and `sal_wage` > 0
+        // give their own θ0 to avoidance and to the wage, with the same learning.
         let ya = month.saturating_sub(g.warmup_months) as f64 / 12.0;
         let learn = |th0: f64| if job.half > 0.0 && active { 1.0 - (1.0 - th0) * 0.5f64.powf(ya / job.half) } else { th0 };
-        // Percepción por referencia: el exceso de la cuña sobre su media móvil se ve entero.
+        // Reference-based perception: the excess of the wedge over its moving average is seen in full.
         let shock = if job.adapt > 0.0 && w_last > 1e-9 { ((w_last - w_ref - job.jnd).max(0.0) / w_last).min(1.0) } else { 0.0 };
         let up = |t: f64| t + (1.0 - t) * shock;
         let th = up(learn(if is_dl { job.sal } else { job.sal_tax }));
         let th_s = if job.sal_shift > 0.0 { up(learn(job.sal_shift)) } else { th };
         let th_w = if job.sal_wage > 0.0 { up(learn(job.sal_wage)) } else { th };
-        // v3: salida del círculo, una vez por año desde el segundo año activo. Sale el comercio cuyo dueño ve una cuña
-        // `circ_exit` × θ_shift·(1 − r) mayor que su umbral, y (canal wd) el empleado que se cambia a un comercio de
-        // afuera por la misma regla con la cuña sobre su sueldo. Lo que ya recibió en DL lo conserva.
+        // v3: exit from the circle, once a year from the second active year. A firm exits if its owner sees a wedge
+        // `circ_exit` × θ_shift·(1 − r) greater than its threshold, and (wd channel) so does an employee who moves to a
+        // firm outside by the same rule with the wedge on their wage. What they already received in DL they keep.
         if circ_mode && job.circ_exit > 0.0 && active && month > g.warmup_months && (month - g.warmup_months) % 12 == 0 {
             for bi in 0..biz.len() {
                 if in_circ[bi] && biz[bi].owner.is_some() && job.circ_exit * (1.0 - perceived(biz[bi].r_owner, th_s)) > u_exit[bi] {
@@ -1244,7 +1253,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 }
             }
         }
-        // v4: adhesión anual a la reciprocidad (irreversible) y `wage_dist` propio de quien adhiere.
+        // v4: annual take-up of reciprocity (irreversible) and own `wage_dist` of those who join.
         if rc_on && dl_on && job.recip_resp > 0.0 && month > g.warmup_months && (month - g.warmup_months) % 12 == 0 {
             let p_of = |m: f64| g.recip_pmax.min(job.recip_resp * (m - 1.0).max(0.0));
             for a in &adults {
@@ -1272,10 +1281,10 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 let inc = ema_i[id];
                 let tt = (g.recip_over * rc_t[id] * inc).min(ema_dist[bi]);
                 if tt <= ema_d[id] {
-                    continue; // no puede subir su tasa: lo distribuible ya está declarado
+                    continue; // it cannot raise its rate: what is distributable is already declared
                 }
                 let fnew = fof(tt / inc, rc_t[id]);
-                // v5, alcance 2: el dueño hereda f y también recupera lo suyo como dueña.
+                // v5, scope 2: the owner inherits f and also recovers their own receipt as owner.
                 let own = if scope == 2 { let o = adults[b.owner.unwrap()].id; s.holding(o, o).w as f64 / U as f64 * ema_pot[o as usize] } else { 0.0 };
                 let ben = (fnew - rc_f[id]).max(0.0) * (sb * ema_pot[id] + own);
                 let cost = (rc_rd[bi].1 - rc_rd[bi].0).max(0.0) * (tt - ema_d[id]);
@@ -1290,8 +1299,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 }
             }
         }
-        // v5: salida anual de DL. Cuña percibida de declarar/repartir menos lo que la cuenta del comercio recibe como
-        // dueña (con su f), sobre lo distribuible.
+        // v5: annual exit from DL. Perceived wedge of declaring/distributing minus what the firm's account receives as
+        // owner (with its f), over what is distributable.
         if exit_on && dl_on && month > g.warmup_months && (month - g.warmup_months) % 12 == 0 {
             for bi in 0..biz.len() {
                 let b = &biz[bi];
@@ -1311,7 +1320,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         }
         let pol_f = if active { pol[(ya / 4.0) as usize] } else { 1.0 };
         let regime = scaled(base_regime, pol_f * if job.ramp > 0.0 { (ya / job.ramp).min(1.0) } else { 1.0 });
-        // v2: preferencia de compra por comercios ya en DL.
+        // v2: purchase preference for firms already in DL.
         let buy_cum: Vec<Vec<f64>> = if job.buy_pref > 0.0 && (job.ramp > 0.0 || circ_mode) && dl_on {
             by_kind
                 .iter()
@@ -1327,8 +1336,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         } else {
             Vec::new()
         };
-        // v3: con círculo parcial la preferencia es solo de quien tiene cuenta, y también mueve gasto entre rubros:
-        // el peso del rubro sube ×(1 + buy_pref × fracción de su popularidad en DL).
+        // v3: with a partial circle only those with an account have the preference, and it also moves spending between
+        // sectors: the sector's weight rises ×(1 + buy_pref × fraction of its popularity in DL).
         let kind_cum: Vec<f64> = if !buy_cum.is_empty() && circ_mode {
             sc.kinds
                 .iter()
@@ -1355,7 +1364,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 s.exchange(genesis, id, 0, 0).unwrap();
             }
         }
-        // Sueldos: relación empleador-empleado (y dueño-comercio) en DL.
+        // Wages: employer-employee (and owner-firm) relation in DL.
         if dl_on {
             for (ai, a) in adults.iter().enumerate() {
                 if let Some(e) = a.employer {
@@ -1367,13 +1376,13 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                     ex(&mut s, !(circ_mode || exit_on) || adopted(b.id, adults[o].id), b.id, adults[o].id, 0);
                 }
             }
-            // Importaciones: una relación mensual con el proveedor externo del rubro.
+            // Imports: one monthly relation with the sector's external supplier.
             for b in &biz {
                 if sc.kinds[b.kind].import_share > 0.0 && b.sales_ann > 0.0 {
                     ex(&mut s, adopted(b.id, suppliers[b.kind]), b.id, suppliers[b.kind], x_ag);
                 }
             }
-            // v2: cada comercio que usa agentes intercambia con su proveedor (local y externo en DL).
+            // v2: each firm that uses agents exchanges with its provider (local and external in DL).
             if job.agent_cut > 0.0 && (job.agent_dom > 0.0 || job.agent_pref > 0.0) {
                 for (bi, b) in biz.iter().enumerate() {
                     if staff[bi].iter().any(|&i| displaced[i]) {
@@ -1387,7 +1396,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 }
             }
         }
-        // Inversión del mes pasado ya decidida: se compra a lo largo del mes.
+        // Last month's investment, already decided: it is bought over the course of the month.
         let mut sales = vec![0.0f64; biz.len()];
         let ppd = sc.hh.purchases_per_adult_day;
         for _day in 0..30 {
@@ -1420,7 +1429,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 }
             }
         }
-        // Compras de inversión (decididas abajo, el mes anterior) a constructoras locales.
+        // Investment purchases (decided below, the previous month) from local construction firms.
         if let Some(k) = inv_k {
             let total = acc.inv_spend_pending * g.inv_local;
             acc.inv_spend_pending = 0.0;
@@ -1432,8 +1441,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             }
         }
 
-        // ---------- Cierre del mes ----------
-        // M4: horas medias del personal de cada comercio.
+        // ---------- Month close ----------
+        // M4: mean hours of each firm's staff.
         let lbar: Vec<f64> = staff
             .iter()
             .map(|st| {
@@ -1441,14 +1450,14 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 if h.is_empty() { 1.0 } else { h.iter().sum::<f64>() / h.len() as f64 }
             })
             .collect();
-        // Sueldo que los agentes ahorran a cada comercio este mes.
+        // Wages that agents save each firm this month.
         let saved: Vec<f64> = staff.iter().map(|st| st.iter().filter(|&&i| displaced[i]).map(|&i| adults[i].wage / 12.0).sum()).collect();
-        // Ingreso del mes por adulto: de mercado (antes del régimen) y disponible.
+        // Income of the month per adult: market (before the regime) and disposable.
         let mut market = vec![0.0f64; n_ad];
-        let mut evaded = vec![0.0f64; n_ad]; // v6: utilidad del dueño fuera de la base de prog (anclaje)
+        let mut evaded = vec![0.0f64; n_ad]; // v6: owner's profit outside the prog base (anchoring)
         let mut disp = vec![0.0f64; n_ad];
-        let mut profit = vec![0.0f64; s.len()]; // lo que entra a la cascada
-        let mut fed_by_owner = vec![0.0f64; n_ad]; // lo que cada dueño pone en la cascada desde sus comercios
+        let mut profit = vec![0.0f64; s.len()]; // what enters the cascade
+        let mut fed_by_owner = vec![0.0f64; n_ad]; // what each owner puts into the cascade from their firms
         let mut div_pool = 0.0f64;
         for (ai, a) in adults.iter().enumerate() {
             let w = if displaced[ai] { 0.0 } else { a.wage * a.ell / 12.0 };
@@ -1467,32 +1476,32 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 disp[ai] += w;
             }
         }
-        // Firmas: utilidad, inversión, reparto.
+        // Firms: profit, investment, distribution.
         let mut gdp_m = 0.0f64;
         let mut interest_paid = 0.0f64;
         let mut inv_spend = 0.0f64;
         let mut declared_m = 0.0f64;
         let mut distributable_m = 0.0f64;
-        let (mut rev_dom, mut rev_for_dl) = (0.0f64, 0.0f64); // v2: ingreso de los proveedores de agentes
+        let (mut rev_dom, mut rev_for_dl) = (0.0f64, 0.0f64); // v2: revenue of the agent providers
         let mut bank_free = if supply { wealth.iter().sum::<f64>() - biz.iter().map(|b| b.debt).sum::<f64>() } else { f64::INFINITY };
         let mut order: Vec<usize> = (0..biz.len()).collect();
         for i in (1..order.len()).rev() {
             order.swap(i, rng.random_range(0..=i));
         }
         for &bi in &order {
-            // v3: fuera del círculo el comercio no tiene régimen.
+            // v3: outside the circle the firm has no regime.
             let regime = if (circ_mode || exit_on) && !in_circ[bi] { Regime::None } else { regime };
             let kd = &sc.kinds[biz[bi].kind];
             let b = &mut biz[bi];
             let sl = sales[bi];
             b.sales_ann += (sl * 12.0 - b.sales_ann) / if month < 3 { 1.0 + month as f64 } else { 12.0 };
-            // Utilidad bruta: margen + ahorro de importaciones, por horas del personal y esfuerzo del dueño.
+            // Gross profit: margin + import savings, times staff hours and owner's effort.
             let gross_full = sl * (kd.margin + (kd.import_share - b.imp));
             let gross = gross_full * lbar[bi] * b.effort;
-            let dep_extra = g.delta * (b.k - b.k0) / 12.0; // la depreciación de K0 ya está en el margen
+            let dep_extra = g.delta * (b.k - b.k0) / 12.0; // the depreciation of K0 is already in the margin
             let int = g.r_loan * b.debt / 12.0;
             interest_paid += int;
-            // Lo que se paga por los agentes: una parte a un proveedor local y otra al exterior (en DL, en parte a cuentas).
+            // What is paid for the agents: one part to a local provider and another abroad (in DL, partly to accounts).
             let rev = saved[bi] * job.agent_cut;
             let ag = saved[bi] - rev;
             acc.agent += saved[bi];
@@ -1511,11 +1520,11 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 }
             }
             if month + 1 == g.warmup_months {
-                // Fin del calentamiento: capital inicial en el óptimo sin redistribución.
+                // End of warm-up: initial capital at the optimum without redistribution.
                 b.k0 = (b.sales_ann * kd.import_share * g.phi / (g.rho + g.delta)).max(1.0);
                 b.k = b.k0;
             }
-            // M2: capital deseado y su financiamiento.
+            // M2: desired capital and its financing.
             let mut retained = 0.0;
             if active && b.k0 > 0.0 {
                 let f = perceived(b.r_inv, th).max(1e-3).powf(eta);
@@ -1533,7 +1542,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 let inv = from_cash + borrow;
                 b.k += inv - g.delta * b.k / 12.0;
                 b.imp = (kd.import_share * (b.k0 / b.k).powf(g.phi)).clamp(kd.import_share * g.imp_floor, 0.95);
-                // Gasto de inversión: el reemplazo de K0 ya está en los costos.
+                // Investment spending: the replacement of K0 is already in the costs.
                 inv_spend += (inv - g.delta * b.k0 / 12.0).max(0.0);
                 if b.cash > 0.0 && b.debt > 0.0 {
                     let r = b.cash.min(b.debt);
@@ -1544,12 +1553,13 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             }
             let d = p - retained;
             if dl_on {
-                // v5: la unidad 1 mide el aporte sobre lo distribuible (proxy de la utilidad) en vez de las ventas.
+                // v5: unit 1 measures the contribution over what is distributable (proxy for profit) instead of over
+                // sales.
                 rc_i[b.id as usize] += if job.rc_unit > 0.0 { d.max(0.0) } else { sl };
                 rc_dm[bi] = d.max(0.0);
             }
             let Some(o) = b.owner else {
-                // Empresa pública: en DL declara todo; si no, la utilidad va al gobierno.
+                // Public enterprise: in DL it declares everything; otherwise, the profit goes to the government.
                 if dl_on && d > 0.0 && in_circ[bi] {
                     profit[b.id as usize] += d;
                     rc_d[b.id as usize] += d;
@@ -1566,7 +1576,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             distributable_m += d;
             let (share_d, r_d, r_w) = match regime {
                 Regime::None => (1.0, 1.0, 1.0),
-                // v6: con anclaje se declara la fracción fija 1 − brecha; lo no declarado queda entero en el dueño.
+                // v6: with anchoring the fixed fraction 1 − gap is declared; what is not declared stays entirely with
+                // the owner.
                 Regime::Dl { .. } if anchored => (1.0 - job.gap, fl + (1.0 - fl) * s.holding(b.id, b.id).w as f64 / U as f64, 1.0),
                 Regime::Div { tau, .. } if anchored => (1.0 - job.gap, 1.0 - tau, 1.0),
                 Regime::Prog { tau } if anchored => (1.0, 1.0 - tau * (1.0 - job.gap), 1.0 - tau * (1.0 - job.gap)),
@@ -1575,7 +1586,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                     let ho = s.holding(adults[o].id, adults[o].id).w as f64 / U as f64;
                     let rw = 1.0 - wdi[o] * (1.0 - ho);
                     let rd = fl + (1.0 - fl) * sb;
-                    // v5: premio de la reciprocidad por peso declarado (estado estacionario de ā), percibido entero.
+                    // v5: reciprocity premium per peso declared (steady state of ā), perceived in full.
                     let id = b.id as usize;
                     let bonus = if rc_on && job.rc_mon > 0.0 && rc_subj[id] && ema_i[id] > 1e-9 {
                         let own = if scope == 2 { ho * ema_pot[adults[o].id as usize] } else { 0.0 };
@@ -1591,12 +1602,12 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             };
             let mut decl = d * share_d;
             if job.cap > 0.0 && !anchored {
-                // Tope al sueldo del dueño: lo que pase de cap × sueldo medio del rubro se declara.
+                // Cap on the owner's wage: whatever exceeds cap × the sector's mean wage is declared.
                 let cap_m = job.cap * kd.wage_mean / 12.0;
                 decl = decl.max(d - cap_m);
             }
             if rc_on && comply[b.id as usize] && matches!(regime, Regime::Dl { .. }) && !anchored {
-                // v4: el comercio adherido declara al menos over·a*·ventas (tope: lo distribuible).
+                // v4: a firm that has joined declares at least over·a*·sales (cap: what is distributable).
                 decl = decl.max((g.recip_over * rc_t[b.id as usize] * if job.rc_unit > 0.0 { d } else { sl }).min(d));
             }
             let share_d = if d > 0.0 { decl / d } else { 1.0 };
@@ -1604,13 +1615,13 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             declared_m += decl;
             match regime {
                 Regime::Dl { .. } => {
-                    // El retorno normal (ace) y el piso (fl) van directo al dueño; el resto entra a la cascada.
+                    // The normal return (ace) and the floor (fl) go straight to the owner; the rest enters the cascade.
                     let normal = if ace { (ace_r * b.k / 12.0).min(decl) } else { 0.0 };
                     let keep = normal + fl * (decl - normal);
                     disp[o] += keep;
                     profit[b.id as usize] += decl - keep;
                     fed_by_owner[o] += decl - keep;
-                    // v6: con anclaje lo no declarado es evasión, no sueldo: no pasa por `wage_dist`.
+                    // v6: with anchoring what is not declared is evasion, not wage: it does not go through `wage_dist`.
                     let wh = if anchored { 0.0 } else { wdi[o] };
                     disp[o] += hidden * (1.0 - wh);
                     profit[adults[o].id as usize] += hidden * wh;
@@ -1634,16 +1645,17 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 }
                 _ => disp[o] += d,
             }
-            // Prog: el r del dueño depende de si está sobre la mediana; se ajusta abajo.
+            // Prog: the owner's r depends on whether they are above the median; it is adjusted below.
             b.r_owner = share_d * r_d + (1.0 - share_d) * r_w;
-            // v6: con retorno normal parcial (r < ρ) solo la fracción r/ρ del retorno marginal de la inversión queda exenta.
+            // v6: with a partial normal return (r < ρ) only the fraction r/ρ of the marginal return on investment is
+            // exempt.
             let (ace_any, a_inv) = match regime {
                 Regime::Div { ace: true, .. } => (true, 1.0),
                 Regime::Dl { .. } => (ace, ace_a),
                 _ => (false, 0.0),
             };
             b.r_inv = if ace_any { share_d * (a_inv + (1.0 - a_inv) * r_d) + (1.0 - share_d) * r_w } else { b.r_owner };
-            // v6: retención media; la parte normal sobre lo declarado queda entera en el dueño.
+            // v6: mean retention; the normal part of what is declared stays entirely with the owner.
             let nfrac = match regime {
                 Regime::Dl { .. } if ace && decl > 0.0 => (ace_r * b.k / 12.0).min(decl) / decl,
                 Regime::Div { ace: true, .. } if decl > 0.0 => (g.rho * b.k / 12.0).min(decl) / decl,
@@ -1653,7 +1665,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         }
         acc.inv_spend_pending = inv_spend;
         acc.inv_spend += inv_spend;
-        // v2: utilidad de los proveedores de agentes.
+        // v2: profit of the agent providers.
         let pi_d = sc.sweep.agent_margin * rev_dom;
         if pi_d > 0.0 && active {
             let o = prov_owner;
@@ -1674,17 +1686,18 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         }
         let pi_f = sc.sweep.agent_margin * rev_for_dl;
         if pi_f > 0.0 && dl_on {
-            profit[prov_for as usize] += (1.0 - fl) * pi_f; // lo retenido por el dueño externo sale
+            profit[prov_for as usize] += (1.0 - fl) * pi_f; // what the external owner keeps leaves
         }
         acc.prov += pi_d + pi_f;
 
-        // Cascada DL.
+        // DL cascade.
         let mut kept_to_adult = vec![0.0f64; n_ad];
         if dl_on {
             let kept = if track {
                 let (kept, pot, lost, delta) = cascade_recip(&s, &profit, &rc_f, sc.dl.max_hops, g.cascade_tol);
                 acc.rc_lost += lost;
-                // v5: lo reasignado por f < 1, por grupo del primer receptor (ganancia y pérdida contra W sin f).
+                // v5: what is reassigned because of f < 1, by group of the first recipient (gain and loss against W
+                // without f).
                 if rc_on {
                     for a in &adults {
                         let id = a.id as usize;
@@ -1706,7 +1719,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                     let oid = adults[o].id;
                     acc.stick_o += s.holding(oid, oid).w as f64 / U as f64 * pot[oid as usize];
                 }
-                // v4: medias móviles del aporte, el ingreso propio y el recibo potencial; luego a* y f del mes siguiente.
+                // v4: moving averages of the contribution, own income and potential receipt; then a* and f for the
+                // following month.
                 for id in 0..na {
                     if !rc_seen[id] && rc_i[id] > 0.0 {
                         rc_seen[id] = true;
@@ -1731,7 +1745,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                     let mut by_k: Vec<Vec<f64>> = vec![Vec::new(); nk];
                     for a in &adults {
                         let id = a.id as usize;
-                        // v5: con alcance ≥ 1 las personas no están sujetas.
+                        // v5: with scope ≥ 1 persons are not subject.
                         rc_subj[id] = scope == 0 && (ema_i[id] > 1e-9 || job.recip_noinc > 0.0);
                         if rc_subj[id] && ema_i[id] > 1e-9 && abar(id) > 1e-9 {
                             contrib.push(abar(id));
@@ -1756,7 +1770,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                         let id = b.id as usize;
                         rc_t[id] = if job.rc_fix > 0.0 { job.rc_fix } else if job.recip_ref > 0.0 { kmed[b.kind] } else { rc_astar };
                         rc_f[id] = if rc_subj[id] { fof(abar(id), rc_t[id]) } else { 1.0 };
-                        // v5, alcance 2: el dueño hereda el f más bajo de sus comercios.
+                        // v5, scope 2: the owner inherits the lowest f of their firms.
                         if scope == 2 && rc_subj[id] {
                             if let Some(o) = b.owner {
                                 let oid = adults[o].id as usize;
@@ -1764,7 +1778,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                             }
                         }
                     }
-                    // Proveedores externos: venden a la red y no reparten (ā = 0), salvo que estén exentos.
+                    // External suppliers: they sell to the network and do not distribute (ā = 0), unless they are
+                    // exempt.
                     for &x in suppliers.iter().chain(std::iter::once(&prov_for)) {
                         rc_f[x as usize] = if g.recip_ext > 0.0 { fof(0.0, rc_astar) } else { 1.0 };
                     }
@@ -1799,7 +1814,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             acc.leak += ext;
             acc.cascade += total;
         }
-        // Impuestos.
+        // Taxes.
         let mut rebate = 0.0f64;
         match regime {
             Regime::Div { .. } if active => rebate = div_pool * (1.0 - job.tax_leak) / n_ad as f64,
@@ -1836,12 +1851,12 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             received_h[adults[ai].hh] += (kept_to_adult[ai] - fed_by_owner[ai].min(kept_to_adult[ai])) + rebate;
             unearned[ai] = (kept_to_adult[ai] - fed_by_owner[ai].min(kept_to_adult[ai])) * (1.0 - job.earned) + rebate;
         }
-        // Lo redistribuido: media diferencia absoluta entre ingreso de mercado y disponible.
+        // What is redistributed: half the absolute difference between market and disposable income.
         let moved: f64 = 0.5 * market.iter().zip(&disp).map(|(m, d)| (d - m).abs()).sum::<f64>();
         acc.moved += moved;
         acc.declared += declared_m;
         acc.distributable += distributable_m;
-        // Retención de cada dueño (esfuerzo, mes siguiente).
+        // Retention of each owner (effort, following month).
         for b in biz.iter_mut() {
             b.effort = if active { perceived(b.r_owner, th).max(1e-3).powf(job.er) } else { 1.0 };
         }
@@ -1855,7 +1870,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             w_ref += (w - w_ref) / (12.0 * job.adapt);
             w_last = w;
         }
-        // M4: tasa sobre el sueldo y horas.
+        // M4: rate on the wage and hours.
         for (ai, a) in adults.iter_mut().enumerate() {
             r_wage[ai] = match regime {
                 Regime::Dl { .. } if dl_on && a.employer.is_some_and(|e| !(circ_mode || exit_on) || t_ad[e as usize].is_finite()) => 1.0 - wdi[ai] * (1.0 - s.holding(a.id, a.id).w as f64 / U as f64),
@@ -1867,13 +1882,13 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 a.ell = (0.8 * a.ell + 0.2 * target).clamp(0.3, 1.0);
             }
         }
-        // M5: hogares. Interés de las firmas a los depósitos.
+        // M5: households. Interest from firms to deposits.
         let wsum: f64 = wealth.iter().sum::<f64>().max(1e-9);
         let mut yh = vec![0.0f64; n_hh];
         for h in 0..n_hh {
             yh[h] = hh_adults[h].iter().map(|&i| disp[i]).sum::<f64>() + (remit[h] + transfer) / 12.0 + interest_paid * wealth[h] / wsum;
         }
-        // Microemprendimientos: al cerrar el calentamiento se fija la escala; después producen e invierten.
+        // Microenterprises: the scale is fixed when the warm-up closes; afterwards they produce and invest.
         if job.micro > 0.0 && month + 1 == g.warmup_months {
             m_kstar = g.micro_k * 12.0 * yh.iter().sum::<f64>() / n_hh as f64;
             m_a = m_req * m_kstar.powf(1.0 - g.micro_alpha) / g.micro_alpha;
@@ -1890,8 +1905,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 micro_m += y;
             }
         }
-        // v3: capital humano. El ingreso extra de la escolaridad madura es producción nueva (como el microemprendimiento):
-        // suma al PIB y al ingreso del hogar.
+        // v3: human capital. The extra income from matured schooling is new production (like the microenterprise): it
+        // adds to GDP and to household income.
         if job.hk > 0.0 && month + 1 == g.warmup_months {
             hk_c = g.hk_cost * 12.0 * (0..n_hh).map(|h| yh[h] / hh_size[h]).sum::<f64>() / n_hh as f64;
         }
@@ -1918,7 +1933,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         for (r, &h) in ord.iter().enumerate() {
             let sv = save_of(r as f64 / n_hh as f64);
             if job.hk > 0.0 && active && (r as f64) < g.hk_q * n_hh as f64 {
-                // Los quintiles bajos ponen `hk` de lo redistributivo en escolaridad/salud (es parte de su consumo).
+                // The bottom quintiles put `hk` of the redistributive income into schooling/health (it is part of their
+                // consumption).
                 hk_cur[h] += job.hk * received_h[h].max(0.0);
                 acc.hk_spend += job.hk * received_h[h].max(0.0);
             }
@@ -1926,13 +1942,14 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             if micro_on {
                 mk[h] *= 1.0 - g.micro_delta / 12.0;
             }
-            // `mpi` del ingreso redistributivo va directo al negocio mientras esté bajo el óptimo; no se consume.
+            // `mpi` of the redistributive income goes straight to the business while it is below the optimum; it is not
+            // consumed.
             let direct = if micro_on { (job.mpi * received_h[h].max(0.0)).min((m_kstar - mk[h]).max(0.0)) } else { 0.0 };
             let c = ((1.0 - sv) * (yh[h] - direct).max(0.0) + g.wealth_mpc / 12.0 * wealth[h]).min((wealth[h] + yh[h] - direct).max(0.0));
             wealth[h] += yh[h] - c;
             cons_m += c;
             if micro_on {
-                // Sin crédito: invierte solo de su riqueza, hasta el óptimo; el capital no se vende.
+                // Without credit: it invests only from its wealth, up to the optimum; capital is not sold.
                 let want = m_kstar.min(g.micro_wealth * (wealth[h] + mk[h]).max(0.0)).max(mk[h] + direct);
                 let inv = (want - mk[h]).max(0.0).min(wealth[h].max(0.0));
                 mk[h] += inv;
@@ -1956,13 +1973,13 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
         gov_extra = acc.gov_extra_next;
         acc.gov_extra_next = 0.0;
 
-        // Muestra anual (el calentamiento es el año 0).
+        // Annual sample (the warm-up is year 0).
         let year_end = (month + 1 >= g.warmup_months) && ((month + 1 - g.warmup_months) % 12 == 0);
         if year_end {
             let year = (month + 1 - g.warmup_months) / 12;
             let pc: Vec<f64> = (0..n_hh).map(|h| (acc.inc_h[h] * 12.0 / acc.months as f64 + subsist[h]) / hh_size[h]).collect();
             {
-                // v5: quintil de cada hogar para el registro de lo reasignado del año siguiente.
+                // v5: quintile of each household for the following year's record of what is reassigned.
                 let mut o: Vec<usize> = (0..n_hh).collect();
                 o.sort_by(|&a, &b| pc[a].total_cmp(&pc[b]));
                 for (r, &h) in o.iter().enumerate() {
@@ -1995,8 +2012,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 sub_stats(&pc, &hh_in, true),
                 sub_stats(&pc, &hh_in, false)
             );
-            // v4: reciprocidad. Meta a*, cuentas con f < 1, adhesión, sueldo depositado, ingreso por rubro y Gini de los
-            // hogares con algún adulto penalizado (f < 1) frente al resto.
+            // v4: reciprocity. Target a*, accounts with f < 1, take-up, wage deposited, income by sector and Gini of
+            // households with some penalised adult (f < 1) versus the rest.
             let v4 = if rc_on {
                 let ad_s: Vec<usize> = adults.iter().map(|a| a.id as usize).filter(|&id| rc_subj[id] && ema_i[id] > 1e-9).collect();
                 let bz_s: Vec<usize> = biz.iter().filter(|b| b.owner.is_some()).map(|b| b.id as usize).filter(|&id| rc_subj[id]).collect();
@@ -2073,7 +2090,8 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
             }
             pc_last = pc.clone();
             if job.hk > 0.0 && year > 0 {
-                // Años-escolares por hijo comprados en cada año; maduran entre `hk_lag` y `hk_lag + hk_phase` años después.
+                // School years per child bought in each year; they mature between `hk_lag` and `hk_lag + hk_phase`
+                // years later.
                 hk_hist.push(std::mem::replace(&mut hk_cur, vec![0.0; n_hh]));
                 let t = year as f64;
                 for h in 0..n_hh {
@@ -2090,7 +2108,7 @@ fn run(sc: &Scenario, job: &Job, file: &PathBuf) {
                 series.push(',');
             }
             series.push_str(&row);
-            eprintln!("{}: año {year}, PIB {:.0}, K {:.3}, {:.0}s", file.display(), acc.gdp * sc_, k_tot / k0_tot, t0.elapsed().as_secs_f64());
+            eprintln!("{}: year {year}, GDP {:.0}, K {:.3}, {:.0}s", file.display(), acc.gdp * sc_, k_tot / k0_tot, t0.elapsed().as_secs_f64());
             let pending = acc.inv_spend_pending;
             let gx = acc.gov_extra_next;
             acc = YearAcc::default();
@@ -2176,8 +2194,8 @@ struct YearAcc {
     p_dep: f64,
     p_hid: f64,
     rc_lost: f64,
-    /// v5: declarado y distribuible de los comercios en DL, premio mensual (× distribuible), recibo como dueña de los
-    /// comercios (s_b·pot) y lo reasignado por grupo de destino (ganancia y pérdida).
+    /// v5: declared and distributable of the firms in DL, monthly premium (× distributable), the firms' receipt as
+    /// owner (s_b·pot) and what is reassigned by destination group (gain and loss).
     decl_dl: f64,
     dist_dl: f64,
     bonus: f64,
@@ -2195,7 +2213,7 @@ fn annual(months: usize) -> f64 {
     12.0 / months.max(1) as f64
 }
 
-/// Reparto en cascada (igual que en `economia.rs`), con tolerancia configurable.
+/// Cascade distribution (same as in `economia.rs`), with configurable tolerance.
 fn cascade_all(s: &State, income: &[f64], max_hops: usize, tol: f64) -> Vec<f64> {
     let n = s.len();
     let mut kept = vec![0.0f64; n];
@@ -2232,14 +2250,14 @@ fn cascade_all(s: &State, income: &[f64], max_hops: usize, tol: f64) -> Vec<f64>
     kept
 }
 
-/// v4: cascada con reciprocidad. La autopropiedad W[j][j] no cambia; el resto de la columna j se reparte entre los
-/// demás dueños en proporción a W[i][j]·f_i (si nadie tiene f > 0, lo retiene j). Devuelve lo retenido, el recibo
-/// potencial de cada cuenta como dueña (con f = 1, sobre los flujos efectivos) y lo reasignado por f < 1.
+/// v4: cascade with reciprocity. The self-ownership W[j][j] does not change; the rest of column j is split among the
+/// other owners in proportion to W[i][j]·f_i (if nobody has f > 0, j keeps it). Returns what is kept, the potential
+/// receipt of each account as owner (with f = 1, over the actual flows) and what is reassigned because of f < 1.
 fn cascade_recip(s: &State, income: &[f64], f: &[f64], max_hops: usize, tol: f64) -> (Vec<f64>, Vec<f64>, f64, Vec<f64>) {
     let n = s.len();
     let mut kept = vec![0.0f64; n];
     let mut pot = vec![0.0f64; n];
-    let mut delta = vec![0.0f64; n]; // v5: recibido como dueña con f menos lo que daría W sin f, por salto
+    let mut delta = vec![0.0f64; n]; // v5: received as owner with f minus what W without f would give, per hop
     let mut lost = 0.0f64;
     let mut fl: Vec<f64> = (0..n).map(|i| income.get(i).copied().unwrap_or(0.0)).collect();
     let total: f64 = fl.iter().sum();
@@ -2247,7 +2265,7 @@ fn cascade_recip(s: &State, income: &[f64], f: &[f64], max_hops: usize, tol: f64
         return (kept, pot, 0.0, delta);
     }
     let u = U as f64;
-    // Por columna: suma de pesos fuera de la diagonal, con y sin f.
+    // Per column: sum of off-diagonal weights, with and without f.
     let (mut off, mut norm) = (vec![0.0f64; n], vec![0.0f64; n]);
     for (i, acc) in s.accounts.iter().enumerate() {
         for (&j, h) in &acc.holdings {
@@ -2261,7 +2279,7 @@ fn cascade_recip(s: &State, income: &[f64], f: &[f64], max_hops: usize, tol: f64
         let mut next = vec![0.0f64; n];
         for j in 0..n {
             if fl[j] != 0.0 && norm[j] <= 0.0 {
-                kept[j] += fl[j] * off[j] / u; // nadie más recibe: lo retiene j
+                kept[j] += fl[j] * off[j] / u; // nobody else receives: j keeps it
                 delta[j] += fl[j] * off[j] / u;
             } else if fl[j] != 0.0 {
                 lost += fl[j] * (off[j] - norm[j]) / u;
@@ -2299,7 +2317,7 @@ fn cascade_recip(s: &State, income: &[f64], f: &[f64], max_hops: usize, tol: f64
     (kept, pot, lost, delta)
 }
 
-/// Gini y media del ingreso per cápita de los hogares con `mask == inside`.
+/// Gini and mean of the per capita income of the households with `mask == inside`.
 fn sub_stats(pc: &[f64], mask: &[bool], inside: bool) -> String {
     let mut x: Vec<f64> = pc.iter().zip(mask).filter(|p| *p.1 == inside).map(|p| *p.0).collect();
     if x.is_empty() {
@@ -2329,7 +2347,7 @@ fn gini(x: &[f64]) -> f64 {
     (2.0 * weighted) / (n * sum) - (n + 1.0) / n
 }
 
-/// Métricas de desigualdad sobre ingreso per cápita, con línea de pobreza absoluta fija (50% de la mediana del año 0).
+/// Inequality metrics on per capita income, with a fixed absolute poverty line (50% of the year-0 median).
 fn metrics(v: &[f64], pov_line: f64) -> String {
     let mut x = v.to_vec();
     x.sort_unstable_by(f64::total_cmp);

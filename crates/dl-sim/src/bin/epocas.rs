@@ -1,9 +1,9 @@
-//! Fase 3b (Q24): teletransporte `s` a lo largo de épocas.
+//! Phase 3b (Q24): teleport `s` across epochs.
 //!
-//! Uso: `epocas scenarios/epocas.toml` → `runs/<name>/epocas.csv`, una fila por época y política.
-//! La red honesta crece por épocas; en `attack_epoch` el atacante (reputación mediana) arma una granja Sybil.
-//! Políticas de `s`: "uniforme" (activadas, regla actual), "genesis" (TrustRank fijo) y "previa" (`s_t = r_{t−1}`,
-//! arrancando en la génesis).
+//! Usage: `epocas scenarios/epocas.toml` → `runs/<name>/epocas.csv`, one row per epoch and policy. The honest network
+//! grows by epochs; at `attack_epoch` the attacker (median reputation) sets up a Sybil farm. Policies for `s`:
+//! "uniforme" (activated accounts, the old rule), "genesis" (fixed TrustRank), "genesis_cartera" (endorsed portfolio of
+//! genesis, the consensus rule), "previa" (`s_t = r_{t−1}`, starting at genesis) and "previa_mixta" (a mix with it).
 
 use std::{fs, io::Write, path::PathBuf};
 
@@ -19,7 +19,7 @@ struct Scenario {
     epochs: usize,
     new_per_epoch: usize,
     ba_m: usize,
-    /// Negocios entre vecinos por cuenta existente y época.
+    /// Deals between neighbours per existing account and epoch.
     p2p_per_node_epoch: f64,
     x_min: f64,
     dust_min: i64,
@@ -53,7 +53,7 @@ fn run(sc: &Scenario, policy: &str, out: &mut fs::File) {
     let mut ends: Vec<AccountId> = vec![0];
     let mut honest: Vec<AccountId> = vec![0];
     let mut group: Vec<AccountId> = Vec::new();
-    let mut prev: Vec<Rep> = vec![1]; // época 0: todo en la génesis
+    let mut prev: Vec<Rep> = vec![1]; // epoch 0: everything in genesis
     for epoch in 1..=sc.epochs {
         let born = s.len() as AccountId;
         for _ in 0..sc.new_per_epoch {
@@ -109,7 +109,7 @@ fn run(sc: &Scenario, policy: &str, out: &mut fs::File) {
                 reputation_with(&s, Teleport::Weights(&g), true)
             }
             "genesis_cartera" | "consenso" => {
-                // La semilla entra por la cartera avalada de la génesis, no por la génesis misma.
+                // The seed enters through the endorsed portfolio of genesis, not through genesis itself.
                 let mut g = vec![0u64; n];
                 for (&j, h) in &s.accounts[0].holdings {
                     if j != 0 {
@@ -119,7 +119,7 @@ fn run(sc: &Scenario, policy: &str, out: &mut fs::File) {
                 reputation_with(&s, Teleport::Weights(&g), true)
             }
             "previa_mixta" => {
-                // Mitad r_{t−1}, mitad génesis: la parte fija drena las trampas.
+                // Half r_{t−1}, half genesis: the fixed part drains the traps.
                 let total: u128 = prev.iter().map(|&x| x as u128).sum();
                 let mut g: Vec<u64> = (0..n).map(|i| (prev.get(i).copied().unwrap_or(0) as u128 * 1_000_000_000 / total.max(1)) as u64).collect();
                 g[0] += 1_000_000_000;
@@ -131,10 +131,11 @@ fn run(sc: &Scenario, policy: &str, out: &mut fs::File) {
         let total: f64 = rf.iter().sum();
         let hon: Vec<f64> = honest.iter().map(|&i| rf[i as usize]).collect();
         let group_share = group.iter().map(|&g| rf[g as usize]).sum::<f64>() / total;
-        // Recién llegados: reputación media de los honestos nacidos esta época vs. la media honesta.
+        // Newcomers: mean reputation of the honest accounts born in this epoch vs. the honest mean.
         let new: Vec<f64> = (born..born + sc.new_per_epoch as AccountId).map(|i| rf[i as usize]).collect();
         let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
-        // Coeficiente de Nakamoto: mínimo de cuentas que juntan 1/3 del peso PoP (todos bloquean su cartera avalada).
+        // Nakamoto coefficient: minimum number of accounts that together hold 1/3 of the PoP weight (all lock their
+        // endorsed portfolio).
         let mut pop: Vec<f64> = s
             .accounts
             .iter()
@@ -162,12 +163,12 @@ fn run(sc: &Scenario, policy: &str, out: &mut fs::File) {
         prev = r;
     }
     s.check_invariants().unwrap();
-    println!("{policy} listo");
+    println!("{policy} done");
 }
 
 fn main() {
-    let path = std::env::args().nth(1).expect("uso: epocas <escenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("leer escenario")).expect("TOML válido");
+    let path = std::env::args().nth(1).expect("usage: epocas <scenario.toml>");
+    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
     let dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&dir).unwrap();
     let mut out = fs::File::create(dir.join("epocas.csv")).unwrap();

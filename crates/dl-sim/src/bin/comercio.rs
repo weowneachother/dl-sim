@@ -1,8 +1,7 @@
-//! Escenario de comercio (Q19, Q20): negocios de alto tráfico (supermercados, bencineras) más
-//! personas que comercian entre sí. `x` refleja el valor del negocio: cada parte entrega
-//! `valor / ingreso_anual_propio` de su cartera.
+//! Commerce scenario (Q19, Q20): high-traffic businesses (supermarkets, petrol stations) plus people who trade with
+//! each other. `x` reflects the value of the deal: each party gives `value / own_annual_income` of its portfolio.
 //!
-//! Uso: `comercio scenarios/comercio.toml` → `runs/<name>/<modo>_xmin<X>_dust<θ>.csv`, una fila por muestra.
+//! Usage: `comercio scenarios/comercio.toml` → `runs/<name>/<mode>_xmin<X>_dust<θ>_res<R>_<basis>.csv`, one row per sample.
 
 use std::{fs, io::Write, path::PathBuf, time::Instant};
 
@@ -18,21 +17,21 @@ struct Scenario {
     days: usize,
     sample_every: usize,
     people: usize,
-    /// Ingreso anual de personas: Pareto(mínimo, α).
+    /// Annual income of people: Pareto(minimum, α).
     income_min: f64,
     income_alpha: f64,
     hubs: Vec<Hub>,
-    /// Negocios entre personas (vecinos en un anillo) por persona y día.
+    /// Deals between people (neighbours in a ring) per person and day.
     p2p_per_person_day: f64,
     p2p_ticket: f64,
     p2p_local_k: usize,
-    /// "income": x = valor / ingreso bruto propio. "portfolio": x = valor / valor anual de la cartera
-    /// (ingreso final tras la cascada), recalculado cada `revalue_every` días.
+    /// "income": x = value / own gross income. "portfolio": x = value / annual value of the portfolio (final income
+    /// after the cascade), recomputed every `revalue_every` days.
     #[serde(default)]
     x_basis: Vec<String>,
     #[serde(default = "thirty")]
     revalue_every: usize,
-    /// Fracción del ingreso bruto que cada persona declara como utilidad y reparte (§8b.1).
+    /// Fraction of gross income that each person declares as profit and distributes (§8b.1).
     #[serde(default = "one")]
     people_margin: f64,
     sweep: Sweep,
@@ -44,9 +43,9 @@ struct Hub {
     count: usize,
     sales_per_day: usize,
     ticket: f64,
-    /// Fracción de la población que es cliente de cada local.
+    /// Fraction of the population that is a customer of each shop.
     reach: f64,
-    /// Margen: fracción de las ventas que el local declara como utilidad y reparte (§8b.1).
+    /// Margin: fraction of sales that the shop declares as profit and distributes (§8b.1).
     #[serde(default = "one")]
     margin: f64,
 }
@@ -56,7 +55,7 @@ struct Sweep {
     per_relation: Vec<bool>,
     x_min: Vec<f64>,
     dust_min: Vec<i64>,
-    /// Reserva de autopropiedad (§3.4) que fija cada cuenta al crearse, como fracción.
+    /// Self-ownership reserve (§3.4) that each account sets at creation, as a fraction.
     #[serde(default = "no_reserve")]
     reserve: Vec<f64>,
 }
@@ -74,8 +73,8 @@ fn no_reserve() -> Vec<f64> {
 }
 
 fn main() {
-    let path = std::env::args().nth(1).expect("uso: comercio <escenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("leer escenario")).expect("TOML válido");
+    let path = std::env::args().nth(1).expect("usage: comercio <scenario.toml>");
+    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
     let out_dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&out_dir).unwrap();
     let mut jobs = Vec::new();
@@ -99,7 +98,7 @@ fn main() {
                 let file = out_dir.join(format!("{mode}_xmin{x_min}_dust{dust}_res{reserve}_{basis}.csv"));
                 let t = Instant::now();
                 run(sc, rel, x_min, dust, reserve, &basis, &file);
-                eprintln!("{} listo en {:.1}s", file.display(), t.elapsed().as_secs_f64());
+                eprintln!("{} done in {:.1}s", file.display(), t.elapsed().as_secs_f64());
             });
         }
     });
@@ -116,16 +115,16 @@ struct HubAcc {
 }
 
 fn run(sc: &Scenario, per_relation: bool, x_min: f64, dust_min: i64, reserve: f64, basis: &str, file: &PathBuf) {
-    // "zero": nadie negocia x, solo actúa el mínimo por relación.
+    // "zero": nobody negotiates x, only the minimum per relationship acts.
     let (by_portfolio, zero_x) = (basis == "portfolio", basis == "zero");
     let mut rng = ChaCha8Rng::seed_from_u64(sc.seed);
     let mut state = State::new(Params { x_min: to_x(x_min), dust_min, min_per_relation: per_relation, reserve_max: U / 2 });
-    // Cuenta 0 = génesis; personas 1..=people; luego los locales.
+    // Account 0 = genesis; people 1..=people; then the shops.
     let mut income = vec![0.0f64];
     let mut margin = vec![0.0f64];
     let reserve = to_x(reserve);
     for _ in 0..sc.people {
-        state.create_account_with_reserve(reserve).expect("reserva bajo el tope");
+        state.create_account_with_reserve(reserve).expect("reserve below the cap");
         let u: f64 = rng.random_range(f64::EPSILON..1.0);
         income.push(sc.income_min * u.powf(-1.0 / sc.income_alpha));
         margin.push(sc.people_margin);
@@ -133,7 +132,7 @@ fn run(sc: &Scenario, per_relation: bool, x_min: f64, dust_min: i64, reserve: f6
     let mut hubs = Vec::new();
     for (kind, h) in sc.hubs.iter().enumerate() {
         for _ in 0..h.count {
-            let id = state.create_account_with_reserve(reserve).expect("reserva bajo el tope");
+            let id = state.create_account_with_reserve(reserve).expect("reserve below the cap");
             income.push(h.sales_per_day as f64 * 365.0 * h.ticket);
             margin.push(h.margin);
             let n_cust = ((sc.people as f64) * h.reach) as usize;
@@ -143,7 +142,7 @@ fn run(sc: &Scenario, per_relation: bool, x_min: f64, dust_min: i64, reserve: f6
     }
     let n_people = sc.people as u32;
     let ticket = |rng: &mut ChaCha8Rng, mean: f64| -> f64 {
-        // Lognormal con σ = 0.8 y media `mean`.
+        // Lognormal with σ = 0.8 and mean `mean`.
         let z: f64 = (0..12).map(|_| rng.random::<f64>()).sum::<f64>() - 6.0;
         mean * (0.8 * z - 0.32).exp()
     };
@@ -159,14 +158,14 @@ fn run(sc: &Scenario, per_relation: bool, x_min: f64, dust_min: i64, reserve: f6
     let mut c = Counters::default();
     let p2p_per_day = (sc.people as f64 * sc.p2p_per_person_day).round() as usize;
 
-    // Base para fijar x: al inicio todos valen su ingreso bruto.
+    // Basis for setting x: at the start everyone is worth their gross income.
     let mut value = income.clone();
     for day in 1..=sc.days {
         if by_portfolio && day > 1 && (day - 1) % sc.revalue_every == 0 {
             value = final_income(&state, &income, &margin).iter().map(|&c| (c as f64 / 100.0).max(1.0)).collect();
         }
-        // Ventas del día intercaladas con negocios entre personas.
-        let mut events: Vec<(usize, usize)> = Vec::new(); // (hub index, venta) o (usize::MAX, p2p)
+        // The day's sales interleaved with deals between people.
+        let mut events: Vec<(usize, usize)> = Vec::new(); // (hub index, sale) or (usize::MAX, p2p)
         for (hi, h) in hubs.iter().enumerate() {
             events.extend((0..sc.hubs[h.kind].sales_per_day).map(|s| (hi, s)));
         }
@@ -186,7 +185,7 @@ fn run(sc: &Scenario, per_relation: bool, x_min: f64, dust_min: i64, reserve: f6
                 let h = &hubs[hi];
                 let cust = h.customers[rng.random_range(0..h.customers.len())];
                 let v = ticket(&mut rng, sc.hubs[h.kind].ticket);
-                // El local entrega v / su ingreso; el cliente, v / el suyo.
+                // The shop gives v / its income; the customer, v / theirs.
                 let (xa, xb) = if zero_x { (0, 0) } else { (to_x(v / value[h.id as usize]), to_x(v / value[cust as usize])) };
                 c.exchange(&mut state, h.id, cust, xa, xb);
             }
@@ -197,11 +196,11 @@ fn run(sc: &Scenario, per_relation: bool, x_min: f64, dust_min: i64, reserve: f6
             c = Counters { exchanges: c.exchanges, ..Default::default() };
         }
     }
-    state.check_invariants().expect("invariantes al final de la corrida");
+    state.check_invariants().expect("invariants at the end of the run");
     distribution(&state, sc, &hubs, &income, &margin, &file.with_extension("dist.csv"));
 }
 
-/// Fase 4 (S4): ingreso anual bruto vs. final tras la cascada de §8b.2 sobre el `W` del último día.
+/// Phase 4 (S4): gross vs. final annual income after the cascade of §8b.2 over the `W` of the last day.
 fn distribution(s: &State, sc: &Scenario, hubs: &[HubAcc], income: &[f64], margin: &[f64], file: &PathBuf) {
     let fin = final_income(s, income, margin);
     let gross: Vec<f64> = income.iter().skip(1).copied().collect();
@@ -217,7 +216,7 @@ fn distribution(s: &State, sc: &Scenario, hubs: &[HubAcc], income: &[f64], margi
         median(&gross_p), median(&final_p)
     );
     for (k, h) in sc.hubs.iter().enumerate() {
-        // Fracción del ingreso bruto del local que se queda: autopropiedad + lo que le llega de sus clientes.
+        // Fraction of the shop's gross income that it keeps: self-ownership + what reaches it from its customers.
         let hs: Vec<&HubAcc> = hubs.iter().filter(|x| x.kind == k).collect();
         let kept: f64 = hs.iter().map(|x| fin[x.id as usize] as f64 / 100.0 / income[x.id as usize]).sum::<f64>() / hs.len() as f64;
         header += &format!(",{}_final_over_gross", h.kind);
@@ -226,12 +225,12 @@ fn distribution(s: &State, sc: &Scenario, hubs: &[HubAcc], income: &[f64], margi
     writeln!(out, "{header}\n{row}").unwrap();
 }
 
-/// Ingreso anual final de cada cuenta (centavos) tras la cascada de todos los ingresos brutos.
-/// Solo la utilidad declarada (`ingreso × margen`) entra a la cascada; el resto queda en la cuenta.
+/// Final annual income of each account (cents) after the cascade of all gross incomes. Only declared profit (`income
+/// × margin`) enters the cascade; the rest stays in the account.
 fn final_income(s: &State, income: &[f64], margin: &[f64]) -> Vec<u64> {
     let idx = OwnersIndex::build(s);
     let mut fin = vec![0u64; s.len()];
-    // Polvo de 1 centavo; la génesis no tiene ingreso.
+    // Dust of 1 cent; genesis has no income.
     for (a, &inc) in income.iter().enumerate().skip(1) {
         let gross = (inc * 100.0).round() as u64;
         let profit = (inc * margin[a] * 100.0).round() as u64;
@@ -240,7 +239,7 @@ fn final_income(s: &State, income: &[f64], margin: &[f64]) -> Vec<u64> {
         for (&i, &v) in &res.kept {
             fin[i as usize] += v;
         }
-        // Lo adeudado y lo que sigue en ciclos se acredita a la fuente para conservar el total.
+        // What is owed and what is still in cycles is credited to the source to conserve the total.
         fin[a] += res.dust_owed + res.in_flight;
     }
     fin
@@ -279,7 +278,7 @@ struct Counters {
 impl Counters {
     fn exchange(&mut self, state: &mut State, a: u32, b: u32, xa: i64, xb: i64) {
         let t = Instant::now();
-        let touched = state.exchange(a, b, xa, xb).expect("intercambio válido");
+        let touched = state.exchange(a, b, xa, xb).expect("valid exchange");
         self.win_ns += t.elapsed().as_nanos();
         self.win_touched += touched as u64;
         self.win_ex += 1;

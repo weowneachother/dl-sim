@@ -1,15 +1,16 @@
-//! Calibración de `k` (§5): `vsize = bytes + k · entradas_de_cartera_tocadas`.
+//! Calibration of `k` (§5): `vsize = bytes + k · portfolio_entries_touched`.
 //!
-//! Uso: `costo_tx` → `runs/costo_tx/costo.csv`. Mide el tiempo de un `EXCHANGE` en `dl-core` según cuántas
-//! entradas de cartera toca, y lo compara con verificar una firma Schnorr (secp256k1, la de Bitcoin) para
-//! expresar el costo de una entrada en "bytes equivalentes" de una tx típica.
+//! Usage: `costo_tx` → `runs/costo_tx/costo.csv`. Measures the time of an `EXCHANGE` in `dl-core` by how many
+//! portfolio entries it touches, and compares it with verifying a Schnorr signature (secp256k1, Bitcoin's) to express
+//! the cost of an entry in "equivalent bytes" of a typical tx.
 
 use std::{fs, hint::black_box, io::Write, time::Instant};
 
 use dl_core::{Params, State, U, X_SCALE};
 use secp256k1::{Keypair, Message, SECP256K1};
 
-/// Bytes de una tx `EXCHANGE` sin carteras: 2 cuentas, 2 fracciones, `deal_ref`, nonce/fee y 2 firmas Schnorr.
+/// Bytes of an `EXCHANGE` tx without portfolios: 2 accounts, 2 fractions, `deal_ref`, nonce/fee and 2 Schnorr
+/// signatures.
 const TX_BYTES: f64 = 8.0 * 2.0 + 8.0 * 2.0 + 32.0 + 16.0 + 64.0 * 2.0;
 
 fn schnorr_us() -> f64 {
@@ -25,7 +26,7 @@ fn schnorr_us() -> f64 {
     t.elapsed().as_secs_f64() * 1e6 / n as f64
 }
 
-/// Estado donde la cuenta 1 tiene `e` entradas iguales en su cartera (sin polvo: θ = 1).
+/// State where account 1 has `e` equal entries in its portfolio (no dust: θ = 1).
 fn with_portfolio(e: usize) -> State {
     let mut s = State::new(Params { x_min: X_SCALE / 100, dust_min: 1, min_per_relation: false, reserve_max: U / 2 });
     s.create_account();
@@ -41,7 +42,7 @@ fn main() {
     fs::create_dir_all("runs/costo_tx").unwrap();
     let mut out = fs::File::create("runs/costo_tx/costo.csv").unwrap();
     let sig = schnorr_us();
-    // Costo de validar la tx "fija": 2 firmas. Eso cuesta TX_BYTES vbytes → µs por vbyte.
+    // Cost of validating the "fixed" tx: 2 signatures. That costs TX_BYTES vbytes → µs per vbyte.
     let us_per_vbyte = 2.0 * sig / TX_BYTES;
     writeln!(out, "entries,touched,us_exchange,us_per_entry,schnorr_us,us_per_vbyte,k_equiv").unwrap();
     for e in [10usize, 100, 1_000, 3_000, 10_000] {
@@ -59,6 +60,6 @@ fn main() {
         let us = t_total / reps as f64;
         let per = us / (touched as f64 / reps as f64);
         writeln!(out, "{e},{},{us:.2},{per:.4},{sig:.2},{us_per_vbyte:.4},{:.1}", touched / reps, per / us_per_vbyte).unwrap();
-        println!("e={e} {us:.1} µs, {per:.3} µs/entrada, k≈{:.1}", per / us_per_vbyte);
+        println!("e={e} {us:.1} µs, {per:.3} µs/entry, k≈{:.1}", per / us_per_vbyte);
     }
 }

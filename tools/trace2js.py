@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Empaqueta trazas gzip de `economia --trace` como scripts para viewer/index.html.
+"""Packs gzip traces from `economia --trace` as scripts for viewer/index.html.
 
-El visor se abre desde file://, donde fetch() está bloqueado; por eso cada traza viaja como un <script> que deja el
-gzip en base64 en window.DL_TRACES[clave] y el navegador lo descomprime con DecompressionStream.
+The viewer is opened from file://, where fetch() is blocked; so each trace travels as a <script> that puts the
+gzip in base64 in window.DL_TRACES[key] and the browser decompresses it with DecompressionStream.
 
-    tools/trace2js.py viewer/society/data/raw/*.trace.json.gz      → viewer/society/data/<clave>.js
+    tools/trace2js.py viewer/society/data/raw/*.trace.json.gz      → viewer/society/data/<key>.js
 """
 import base64, gzip, os, sys
 

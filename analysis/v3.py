@@ -1,15 +1,15 @@
-"""Resumen de los grids v3 (crec_v3_circ: círculo parcial persistente; crec_v3_hk: canal de capital humano).
-Base: `none` con la misma semilla. Para cada horizonte H (20 y, si existe, 40 años):
-  d_gdp{H}  = PIB acumulado años 1..H vs base (%);   d_gini{H} = Gini año H − base;
-  cost{H}   = d_gdp/(100·d_gini) (positivo = cuesta PIB por punto de Gini);  lvl{H} = PIB del año H vs base (%).
-Círculo (crec_v3_circ): hin = hogares con algún adulto empleado o dueño de un comercio del círculo al inicio.
-  dg_in/dg_out = Gini año 20 dentro/fuera − Gini de los mismos hogares en `none`; dm_in/dm_out = ingreso medio pc (%);
-  va0 = VA de los comercios originales del círculo / PIB (año 20); va_now = VA de los que siguen adentro / PIB;
-  exited = comercios que salieron (acum.); moved = empleados que se cambiaron afuera; emp_in = empleados adentro año 20.
-Capital humano: hk = ingreso de la escolaridad madura / PIB (año H); hk_sp = gasto en escolaridad acumulado / PIB acum.
-Escribe resumen.csv y, si hay impuesto sectorial (div con circ_frac>0), equiv.csv: PIB del div sectorial interpolado
-linealmente (τ 0.3/0.6/0.9) en el ΔGini de cada variante DL con la misma fracción de círculo y la misma regla de salida.
-Uso: python analysis/v3.py runs/crec_v3_circ
+"""Summary of the v3 sweeps (crec_v3_circ: persistent partial circle; crec_v3_hk: human capital channel).
+Base: `none` with the same seed. For each horizon H (20 and, if present, 40 years):
+  d_gdp{H}  = cumulative GDP years 1..H vs base (%);   d_gini{H} = Gini in year H − base;
+  cost{H}   = d_gdp/(100·d_gini) (positive = costs GDP per Gini point);  lvl{H} = GDP in year H vs base (%).
+Circle (crec_v3_circ): hin = households with at least one adult who is an employee or owner of a circle firm at the start.
+  dg_in/dg_out = Gini in year 20 inside/outside − Gini of the same households in `none`; dm_in/dm_out = mean pc income (%);
+  va0 = VA of the circle's original firms / GDP (year 20); va_now = VA of those still inside / GDP;
+  exited = firms that left (cumul.); moved = employees who switched to outside; emp_in = employees inside in year 20.
+Human capital: hk = income from matured schooling / GDP (year H); hk_sp = cumulative schooling spending / cumul. GDP.
+Writes resumen.csv and, if there is a sectoral tax (div with circ_frac>0), equiv.csv: GDP of the sectoral div interpolated
+linearly (τ 0.3/0.6/0.9) at the ΔGini of each DL variant with the same circle fraction and the same exit rule.
+Usage: python analysis/v3.py runs/crec_v3_circ
 """
 import json, sys
 from pathlib import Path
@@ -78,7 +78,7 @@ if j.hk.max() > 0:
     show += [f"hk{Y}", f"hk_sp{Y}"]
 print(agg[[c for c in show if c in agg]].round(4).to_string(index=False))
 
-# Impuesto sectorial con el mismo efecto en Gini que DL (misma fracción de círculo y misma regla de salida).
+# Sectoral tax with the same effect on Gini as DL (same circle fraction and same exit rule).
 tax = agg[agg.regime.str.startswith("div") & (agg.cf > 0)] if "cf" in agg else agg.iloc[0:0]
 G, D = f"d_gini{HS[0]}", f"d_gdp{HS[0]}"
 if len(tax):
@@ -89,11 +89,11 @@ if len(tax):
         if len(t) >= 2 and t[G].min() <= g <= t[G].max():
             tg = float(np.interp(g, t[G], t[D]))
         else:
-            tg = float("nan")  # fuera del rango de τ: no se extrapola
+            tg = float("nan")  # outside the range of τ: no extrapolation
         e = {k: getattr(r, k) for k in cols}
         e.update(d_gini=g, d_gdp_dl=getattr(r, D), d_gdp_tax=tg, ventaja_dl=getattr(r, D) - tg)
         eq.append(e)
     eq = pd.DataFrame(eq)
     eq.to_csv(run / "equiv.csv", index=False)
-    print("\nDiv sectorial interpolado al mismo ΔGini (ventaja_dl > 0: DL pierde menos PIB):")
+    print("\nSectoral div interpolated to the same ΔGini (ventaja_dl > 0: DL loses less GDP):")
     print(eq.round(4).to_string(index=False))

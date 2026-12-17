@@ -1,9 +1,9 @@
-"""Resumen de runs/crec_agentico: desplazamiento de empleo por agentes (auto, agent_cut) bajo cada régimen.
-Base 1: `none` con el mismo auto/cut y la misma semilla (¿cuánto corrige el régimen?).
-Base 0: `none` sin agentes, misma semilla (¿cuánto del shock agéntico deshace?).
-ls = participación salarial del año 20 (wages/gdp); gini = Gini de ingreso final; d_gdp = PIB acumulado años 1-20 vs base (%).
-cost = d_gdp / (−100·d_gini) contra base 1. undo = fracción del aumento de Gini por agentes que el régimen revierte.
-Uso: python analysis/agentico.py runs/crec_agentico
+"""Summary of runs/crec_agentico: job displacement by agents (auto, agent_cut) under each regime.
+Base 1: `none` with the same auto/cut and the same seed (how much does the regime correct?).
+Base 0: `none` without agents, same seed (how much of the agentic shock does it undo?).
+ls = wage share in year 20 (wages/gdp); gini = final income Gini; d_gdp = cumulative GDP years 1-20 vs base (%).
+cost = d_gdp / (−100·d_gini) against base 1. undo = fraction of the agent-driven rise in Gini that the regime reverses.
+Usage: python analysis/agentico.py runs/crec_agentico
 """
 import json, re, sys
 from pathlib import Path
@@ -18,7 +18,7 @@ for f in sorted(run.glob("*.json")):
                      gdp_cum=sum(r["gdp"] for r in s[1:]), gini=s[-1]["inc"]["gini"], ls=s[-1]["wages"] / s[-1]["gdp"],
                      agent=s[-1]["agent"] / s[-1]["gdp"]))
 df = pd.DataFrame(rows)
-nb = df[df.regime == "none"].set_index(["auto", "cut", "seed"])  # none no depende de ε_real
+nb = df[df.regime == "none"].set_index(["auto", "cut", "seed"])  # none does not depend on ε_real
 j = df[df.regime != "none"].copy()
 b1 = [nb.loc[(r.auto, r.cut, r.seed)] for r in j.itertuples()]
 b0 = [nb.loc[(0.0, 0.0, r.seed)] for r in j.itertuples()]

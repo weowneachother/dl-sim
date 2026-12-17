@@ -1,8 +1,8 @@
-//! Fase 3 (SIMULATOR.md): S5 Sybil, S6 donación-ataque, S7 costo de la reputación.
+//! Phase 3 (SIMULATOR.md): S5 Sybil, S6 donation attack, S7 cost of reputation.
 //!
-//! Uso: `reputacion scenarios/reputacion.toml` → `runs/<name>/{sybil,donacion,costo}.csv`.
-//! Red honesta: preferencial (cada cuenta nueva se relaciona con `ba_m` existentes) más negocios entre
-//! vecinos con `x` chico. Mínimo por relación, θ = 10⁴ (DESIGN.md §4.2).
+//! Usage: `reputacion scenarios/reputacion.toml` → `runs/<name>/{sybil,donacion,costo}.csv`. Honest network:
+//! preferential (each new account forms relationships with `ba_m` existing ones) plus deals between neighbours with
+//! small `x`. Minimum per relationship, θ = 10⁴ (DESIGN.md §4.2).
 
 use std::{fs, io::Write, path::PathBuf, time::Instant};
 
@@ -17,7 +17,7 @@ struct Scenario {
     seed: u64,
     n: usize,
     ba_m: usize,
-    /// Negocios entre vecinos por cuenta, con `x` log-uniforme en [10⁻⁴, 10⁻²].
+    /// Deals between neighbours per account, with `x` log-uniform in [10⁻⁴, 10⁻²].
     p2p_per_node: usize,
     x_min: f64,
     dust_min: i64,
@@ -33,7 +33,7 @@ fn to_x(f: f64) -> i64 {
 fn honest(sc: &Scenario, n: usize, p2p_per_node: usize) -> State {
     let mut rng = ChaCha8Rng::seed_from_u64(sc.seed);
     let mut s = State::new(Params { x_min: to_x(sc.x_min), dust_min: sc.dust_min, min_per_relation: true, reserve_max: U / 2 });
-    // Lista de extremos de aristas: elegir uniforme de aquí es elegir proporcional al grado.
+    // List of edge endpoints: choosing uniformly from here is choosing in proportion to degree.
     let mut ends: Vec<AccountId> = vec![0];
     for _ in 1..n {
         let a = s.create_account();
@@ -61,7 +61,7 @@ fn honest(sc: &Scenario, n: usize, p2p_per_node: usize) -> State {
     s
 }
 
-/// Peso PoP si cada cuenta bloquea toda su cartera avalada: `Σⱼ W_e[i][j] · r_j` (§6).
+/// PoP weight if each account locks its whole endorsed portfolio: `Σⱼ W_e[i][j] · r_j` (§6).
 fn pop_weight(s: &State, r: &[Rep]) -> Vec<f64> {
     s.accounts
         .iter()
@@ -74,8 +74,8 @@ fn share(v: &[f64], group: &[AccountId]) -> f64 {
 }
 
 fn teleports(n_total: usize) -> Vec<(&'static str, Vec<u64>)> {
-    // "uniforme": la regla original, refutada por este experimento. "genesis": TrustRank con semilla en la cuenta 0.
-    // El consenso usa hoy `Teleport::GenesisPortfolio` (ver `dl_core::reputation`).
+    // "uniforme": the original rule, refuted by this experiment. "genesis": TrustRank with the seed at account 0.
+    // Consensus today uses `Teleport::GenesisPortfolio` (see `dl_core::reputation`).
     let mut g = vec![0u64; n_total];
     g[0] = 1;
     vec![("uniforme", Vec::new()), ("genesis", g)]
@@ -87,28 +87,29 @@ fn rep(s: &State, name: &str, w: &[u64], endorsed: bool) -> Vec<Rep> {
 }
 
 fn main() {
-    let path = std::env::args().nth(1).expect("uso: reputacion <escenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("leer escenario")).expect("TOML válido");
+    let path = std::env::args().nth(1).expect("usage: reputacion <scenario.toml>");
+    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
     let dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&dir).unwrap();
     let base = honest(&sc, sc.n, sc.p2p_per_node);
     base.check_invariants().unwrap();
 
-    // Atacante: la cuenta honesta de reputación mediana. Hub: la de mayor reputación (aval comprado).
+    // Attacker: the honest account with median reputation. Hub: the one with the highest reputation (bought
+    // endorsement).
     let r0 = rep(&base, "uniforme", &[], true);
     let mut order: Vec<usize> = (1..sc.n).collect();
     order.sort_by_key(|&i| r0[i]);
     let attacker = order[order.len() / 2] as AccountId;
     let hub = *order.last().unwrap() as AccountId;
 
-    // S5: granjas Sybil.
+    // S5: Sybil farms.
     let mut out = fs::File::create(dir.join("sybil.csv")).unwrap();
     writeln!(out, "attack,teleport,sybils,group_rep_share,group_pop_share,attacker_rep_x,group_units_held_by_honest").unwrap();
     for attack in ["estrella", "granja", "granja_aval"] {
         for &n_syb in &sc.sybils {
             let mut s = base.clone();
             if attack == "granja_aval" {
-                // El atacante consigue (compra) una relación con el hub más reputado.
+                // The attacker obtains (buys) a relationship with the hub of highest reputation.
                 s.exchange(attacker, hub, 0, 0).unwrap();
             }
             let first = s.len() as AccountId;
@@ -119,7 +120,7 @@ fn main() {
                 group.push(y);
             }
             if attack != "estrella" && n_syb > 1 {
-                // Anillo denso entre Sybils (k = 4) para atrapar la reputación dentro del grupo.
+                // Dense ring among Sybils (k = 4) to trap the reputation inside the group.
                 for i in 0..n_syb as AccountId {
                     for k in 1..=4 {
                         let j = (i + k) % n_syb as AccountId;
@@ -130,7 +131,7 @@ fn main() {
                 }
             }
             s.check_invariants().unwrap();
-            // Cuánto del grupo quedó en manos honestas: la propiedad real regalada.
+            // How much of the group ended up in honest hands: the real ownership given away.
             let held: f64 = (0..s.len())
                 .filter(|i| !group.contains(&(*i as AccountId)))
                 .map(|i| group.iter().map(|&g| s.holding(i as AccountId, g).w as f64).sum::<f64>())
@@ -154,7 +155,7 @@ fn main() {
         }
     }
 
-    // S6: K Sybils se donan 99% de sí mismos al hub, con y sin la regla W_e (§4.4).
+    // S6: K Sybils donate 99% of themselves to the hub, with and without the W_e rule (§4.4).
     let mut out = fs::File::create(dir.join("donacion.csv")).unwrap();
     writeln!(out, "donors,endorsed_only,donors_rep_share,hub_rep_x").unwrap();
     for &k in &sc.donors {
@@ -171,10 +172,10 @@ fn main() {
             let rb = reputation_with(&base, Teleport::Activated, endorsed);
             writeln!(out, "{k},{endorsed},{:.6},{:.4}", share(&r, &group), r[hub as usize] / rb[hub as usize] as f64).unwrap();
         }
-        println!("donacion K={k}");
+        println!("donation K={k}");
     }
 
-    // S7: costo y determinismo.
+    // S7: cost and determinism.
     let mut out = fs::File::create(dir.join("costo.csv")).unwrap();
     writeln!(out, "n,nnz,ms_reputation,deterministic").unwrap();
     for &n in &sc.cost_n {
@@ -184,6 +185,6 @@ fn main() {
         let ms = t.elapsed().as_secs_f64() * 1e3;
         let b = reputation_with(&s, Teleport::Activated, true);
         writeln!(out, "{n},{},{ms:.1},{}", s.nnz(), a == b).unwrap();
-        println!("costo n={n} {ms:.1} ms");
+        println!("cost n={n} {ms:.1} ms");
     }
 }

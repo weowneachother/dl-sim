@@ -1,21 +1,22 @@
-//! Identidad, llaves, direcciones declaradas, evasiones y multa (DESIGN.md §3.3b, §8b.1, §8c.2–§8c.5).
+//! Identity, keys, declared addresses, evasions and fines (DESIGN.md §3.3b, §8b.1, §8c.2–§8c.5).
 //!
-//! Sin criptografía: aquí solo se guarda y se valida contra el estado. Firmas y hashes van en `dl-tx`.
+//! No cryptography: here things are only stored and validated against the state. Signatures and hashes live in
+//! `dl-tx`.
 
 use std::collections::BTreeMap;
 
 use crate::{AccountId, Bytes32, Error, Holding, State};
 
-/// Bloques por época en mainnet (§3.3). La cadena usa `State::epoch_len`.
+/// Blocks per epoch on mainnet (§3.3). The chain uses `State::epoch_len`.
 pub const EPOCH: u64 = 2016;
-/// Épocas que una evasión probada queda activa para la reputación (§8c.5).
+/// Epochs a proven evasion stays active for reputation (§8c.5).
 pub const EVASION_EPOCHS: u64 = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum BindKind {
-    /// Dirección de venta: `pay_to` válida de la factura DL.
+    /// Sale address: a valid `pay_to` for the DL invoice.
     Sale,
-    /// Dirección de distribución: lo que entra se reparte según `W[·][A]`.
+    /// Distribution address: what enters it is distributed according to `W[·][A]`.
     Dist,
 }
 
@@ -23,57 +24,57 @@ pub enum BindKind {
 pub struct Bind {
     pub kind: BindKind,
     pub added: u64,
-    /// Altura del `UNBIND`. Sigue contando como declarada una época más (§8c.2).
+    /// Height of the `UNBIND`. It still counts as declared for one more epoch (§8c.2).
     pub removed: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Meta {
-    /// `id` público = hash de la llave de creación; fijo para siempre.
+    /// Public `id` = hash of the creation key; fixed forever.
     pub id: Bytes32,
-    /// Llave Schnorr vigente (x-only, BIP340).
+    /// Current Schnorr key (x-only, BIP340).
     pub key: Bytes32,
-    /// Próximo nonce esperado de las tx que esta cuenta paga.
+    /// Next expected nonce of the txs this account pays for.
     pub nonce: u64,
-    /// Alturas de cada `ROTATE_KEY`, públicas (§3.3b).
+    /// Heights of each `ROTATE_KEY`, public (§3.3b).
     pub rotations: Vec<u64>,
-    /// Llaves anteriores, en orden: una doble firma con una llave ya rotada sigue siendo prueba (§6).
+    /// Previous keys, in order: a double signature with an already rotated key is still proof (§6).
     pub old_keys: Vec<Bytes32>,
-    /// Alturas de cada evasión probada; el registro es permanente (§8c.5).
+    /// Heights of each proven evasion; the record is permanent (§8c.5).
     pub evasions: Vec<u64>,
-    /// Multa impaga, en unidades de valor (§8c.5 punto 4).
+    /// Unpaid fine, in units of value (§8c.5 point 4).
     pub debt: u128,
-    /// `(riel, dirección) → declaración`.
+    /// `(rail, address) → declaration`.
     pub binds: BTreeMap<(u32, Vec<u8>), Bind>,
-    /// Llave BLS de checkpoint registrada con `STAKE` (§8b.6).
+    /// BLS checkpoint key registered with `STAKE` (§8b.6).
     pub bls: Option<[u8; 48]>,
-    /// Slots de llaves delegadas (§3.3c), cada uno con su hoja `deleg/{id}/{slot}`.
+    /// Delegated key slots (§3.3c), each with its own leaf `deleg/{id}/{slot}`.
     pub delegs: BTreeMap<u8, crate::Deleg>,
 }
 
-/// Un negocio con `deal_ref`: quiénes lo firmaron y a qué altura.
+/// A deal with `deal_ref`: who signed it and at what height.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Deal {
     pub a: AccountId,
     pub b: AccountId,
     pub height: u64,
-    /// Una denuncia por `deal_ref` (§8c.3).
+    /// One report per `deal_ref` (§8c.3).
     pub reported: bool,
 }
 
-/// Resultado de cobrar una multa.
+/// Result of collecting a fine.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FineOutcome {
-    /// Valor cobrado en esta llamada.
+    /// Value collected in this call.
     pub collected: u128,
-    /// Deuda que queda.
+    /// Debt that remains.
     pub debt: u128,
-    /// Unidades entregadas: `(receptor, cuenta j, n)`.
+    /// Units handed over: `(recipient, account j, n)`.
     pub transfers: Vec<(AccountId, AccountId, i64)>,
 }
 
 impl State {
-    /// Cuenta con identidad. Que `id = H(key)` lo verifica `dl-tx`.
+    /// Account with identity. `dl-tx` verifies that `id = H(key)`.
     pub fn create_keyed(&mut self, id: Bytes32, key: Bytes32, reserve: i64) -> Result<AccountId, Error> {
         if self.by_id.contains_key(&id) {
             return Err(Error::DuplicateId(id));
@@ -98,8 +99,8 @@ impl State {
         &mut self.accounts[a as usize].meta
     }
 
-    /// `ROTATE_KEY` (§3.3b): efecto inmediato; la altura queda en el historial público. Revoca todas las
-    /// delegaciones (§3.3c): quien compra la cuenta no hereda los agentes del vendedor.
+    /// `ROTATE_KEY` (§3.3b): effective immediately; the height stays in the public history. Revokes all delegations
+    /// (§3.3c): whoever buys the account does not inherit the seller's agents.
     pub fn rotate_key(&mut self, a: AccountId, new_key: Bytes32, height: u64) -> Result<(), Error> {
         self.check_id(a)?;
         self.revoke_all_delegates(a);
@@ -110,7 +111,7 @@ impl State {
         Ok(())
     }
 
-    /// `BIND` (§8b.1): declarar o re-declarar una dirección. Rige desde este bloque.
+    /// `BIND` (§8b.1): declare or re-declare an address. In force from this block.
     pub fn bind(&mut self, a: AccountId, rail: u32, addr: Vec<u8>, kind: BindKind, height: u64) -> Result<(), Error> {
         self.check_id(a)?;
         self.dirty.binds.insert((a, rail, addr.clone()));
@@ -118,7 +119,7 @@ impl State {
         Ok(())
     }
 
-    /// `UNBIND`: la dirección sigue valiendo una época (§8c.2), para que nadie la quite justo antes de un cobro.
+    /// `UNBIND`: the address stays valid for one epoch (§8c.2), so that nobody removes it just before a payment.
     pub fn unbind(&mut self, a: AccountId, rail: u32, addr: &[u8], height: u64) -> Result<(), Error> {
         self.check_id(a)?;
         match self.accounts[a as usize].meta.binds.get_mut(&(rail, addr.to_vec())) {
@@ -127,19 +128,19 @@ impl State {
                 self.dirty.binds.insert((a, rail, addr.to_vec()));
                 Ok(())
             }
-            _ => Err(Error::BadInvoice("dirección no declarada")),
+            _ => Err(Error::BadInvoice("address not declared")),
         }
     }
 
-    /// ¿`addr` era dirección de venta declarada de `a` a esa altura?
+    /// Was `addr` a declared sale address of `a` at that height?
     pub fn is_declared_sale(&self, a: AccountId, rail: u32, addr: &[u8], height: u64) -> bool {
         self.meta(a).binds.get(&(rail, addr.to_vec())).is_some_and(|b| {
             b.kind == BindKind::Sale && b.added <= height && b.removed.is_none_or(|r| height < r + self.epoch_len)
         })
     }
 
-    /// ¿`a` tenía alguna dirección de distribución declarada en ese riel a esa altura? (§8b.1). Misma ventana que
-    /// las de venta: un `UNBIND` sigue valiendo una época.
+    /// Did `a` have any declared distribution address on that rail at that height? (§8b.1). Same window as for sale
+    /// addresses: an `UNBIND` stays valid for one epoch.
     pub fn has_dist_bind(&self, a: AccountId, rail: u32, height: u64) -> bool {
         self.meta(a).binds.iter().any(|((r, _), b)| {
             *r == rail
@@ -149,8 +150,8 @@ impl State {
         })
     }
 
-    /// Registra el `deal_ref` de un `EXCHANGE`. Varios intercambios del mismo negocio comparten `deal_ref`:
-    /// vale el primero.
+    /// Records the `deal_ref` of an `EXCHANGE`. Several exchanges of the same deal share a `deal_ref`: the first one
+    /// counts.
     pub fn record_deal(&mut self, deal_ref: Bytes32, a: AccountId, b: AccountId, height: u64) {
         if !self.deals.contains_key(&deal_ref) {
             self.deals.insert(deal_ref, Deal { a, b, height, reported: false });
@@ -158,8 +159,8 @@ impl State {
         }
     }
 
-    /// `EVASION_PROOF` (§8c.3) sobre los campos ya decodificados de la factura. Devuelve la cuenta vendedora.
-    /// El hash `deal_ref = H(factura)` lo calcula `dl-tx`.
+    /// `EVASION_PROOF` (§8c.3) on the already decoded fields of the invoice. Returns the seller account. The hash
+    /// `deal_ref = H(invoice)` is computed by `dl-tx`.
     pub fn prove_evasion(
         &mut self,
         deal_ref: Bytes32,
@@ -169,31 +170,31 @@ impl State {
         pay_to: &[u8],
         height: u64,
     ) -> Result<AccountId, Error> {
-        let deal = *self.deals.get(&deal_ref).ok_or(Error::BadInvoice("deal_ref sin EXCHANGE"))?;
+        let deal = *self.deals.get(&deal_ref).ok_or(Error::BadInvoice("deal_ref without EXCHANGE"))?;
         if deal.reported {
-            return Err(Error::BadInvoice("ya denunciada"));
+            return Err(Error::BadInvoice("already reported"));
         }
         if (seller, buyer) != (deal.a, deal.b) && (seller, buyer) != (deal.b, deal.a) {
-            return Err(Error::BadInvoice("la factura no nombra a quienes firmaron"));
+            return Err(Error::BadInvoice("the invoice does not name those who signed"));
         }
         if self.is_declared_sale(seller, rail, pay_to, deal.height) {
-            return Err(Error::BadInvoice("pay_to declarada"));
+            return Err(Error::BadInvoice("pay_to is declared"));
         }
-        self.deals.get_mut(&deal_ref).expect("existe").reported = true;
+        self.deals.get_mut(&deal_ref).expect("exists").reported = true;
         self.dirty.deals.insert(deal_ref);
         self.meta_mut(seller).evasions.push(height);
         Ok(seller)
     }
 
-    /// Evasiones activas a esa altura (§8c.5 punto 5). Con deuda impaga, al menos una.
+    /// Evasions active at that height (§8c.5 point 5). With unpaid debt, at least one.
     pub fn active_evasions(&self, a: AccountId, height: u64) -> u32 {
         let m = self.meta(a);
         let n = m.evasions.iter().filter(|&&h| h <= height && height < h + EVASION_EPOCHS * self.epoch_len).count() as u32;
         if m.debt > 0 { n.max(1) } else { n }
     }
 
-    /// Deudas vigentes para el embargo del flujo (§8c.5 punto 4b): una sola deuda por cuenta, en las unidades de
-    /// valor de `Meta::debt` (Q28). Solo cuentas con deuda.
+    /// Current debts for garnishment of the flow (§8c.5 point 4b): a single debt per account, in the units of value
+    /// of `Meta::debt` (Q28). Only accounts with debt.
     pub fn debts(&self) -> crate::Debts {
         self.accounts
             .iter()
@@ -203,7 +204,7 @@ impl State {
             .collect()
     }
 
-    /// Descuenta de `Meta::debt` lo pagado por embargo en una cascada (`CascadeResult::embargoed`).
+    /// Deducts from `Meta::debt` what was paid by garnishment in a cascade (`CascadeResult::embargoed`).
     pub fn settle_embargo(&mut self, embargoed: &BTreeMap<AccountId, u128>) {
         for (&a, &paid) in embargoed {
             let m = self.meta_mut(a);
@@ -211,12 +212,13 @@ impl State {
         }
     }
 
-    /// Embargo del flujo aplicado al estado (§8c.5 punto 4b, Q28): cascada de un ingreso `amount` que entra a la
-    /// dirección de distribución de `a`, con las deudas vigentes (`debts`), y descuento de lo embargado en
-    /// `Meta::debt` (`settle_embargo`). Devuelve lo embargado por deudor. Sin deudas no recorre nada y devuelve
-    /// vacío: el resultado no depende del grafo de dueños (determinista y barato en el caso normal).
+    /// Garnishment of the flow applied to the state (§8c.5 point 4b, Q28): cascade of an income `amount` entering the
+    /// distribution address of `a`, with the current debts (`debts`), and deduction of what was garnished from
+    /// `Meta::debt` (`settle_embargo`). Returns the amount garnished per debtor. Without debts it traverses nothing
+    /// and returns empty: the result does not depend on the ownership graph (deterministic and cheap in the normal
+    /// case).
     ///
-    /// Deuda única por cuenta comparada 1:1 con `amount` (Q28, sin conversión por riel).
+    /// A single debt per account, compared 1:1 with `amount` (Q28, no conversion per rail).
     pub fn apply_embargo(&mut self, a: AccountId, amount: u64, dust: u64, max_hops: usize) -> BTreeMap<AccountId, u128> {
         let mut debts = self.debts();
         if debts.is_empty() || amount == 0 {
@@ -228,10 +230,10 @@ impl State {
         res.embargoed
     }
 
-    /// Cobra `value` (más la deuda previa) de la cartera de `a` (§8c.5): primero tenencias de otras cuentas,
-    /// luego autopropiedad, a `price(j)` de valor por unidad. De cada entrada, 10% al denunciante y 90% a los
-    /// dueños de `a` en proporción a `W[·][a]` (los restos del floor, al denunciante). Todo llega como
-    /// donación no avalada (§4.4). Lo que no alcanza queda como deuda.
+    /// Collects `value` (plus the previous debt) from the portfolio of `a` (§8c.5): first holdings in other accounts,
+    /// then self-ownership, at `price(j)` of value per unit. Of each entry, 10% goes to the reporter and 90% to the
+    /// owners of `a` in proportion to `W[·][a]` (the floor remainders, to the reporter). Everything arrives as an
+    /// unendorsed donation (§4.4). What cannot be covered remains as debt.
     pub fn collect_fine(
         &mut self,
         a: AccountId,
@@ -245,7 +247,7 @@ impl State {
             return Err(Error::SameAccount);
         }
         let mut debt = self.meta(a).debt + value;
-        // Dueños de `a` antes del cobro: la restitución va a quienes no recibieron.
+        // Owners of `a` before the collection: restitution goes to those who did not receive their part.
         let owners: Vec<(AccountId, i64)> = self
             .accounts
             .iter()
@@ -301,7 +303,7 @@ impl State {
     }
 }
 
-/// Reputación efectiva `r · γ^activas` con `γ = 1/2` (§8c.5).
+/// Effective reputation `r · γ^active` with `γ = 1/2` (§8c.5).
 pub fn effective_rep(r: crate::Rep, active: u32) -> crate::Rep {
     if active >= 64 { 0 } else { r >> active }
 }

@@ -1,15 +1,15 @@
-"""Resumen de los grids v6 (DESIGN §10-Q27 retención y Q30 anclaje a la base tributaria; ESTUDIO_CRECIMIENTO §9g):
-crec_v6_ret (reserva fl × retorno normal r × er × θ, semillas 7 y 11), crec_v6_ret_exit (con salida de DL medida con la
-cuña media), crec_v6_ret_eta (inversión con eta 1) y crec_v6_anc (declaración anclada, brecha g igual para DL y para
-los impuestos).
-Base: `none` con la misma semilla (de cualquiera de los directorios: sin redistribución la retención es 1 y er, eta y
-θ no cambian nada). H = último año (20):
-  d_gdp = PIB acumulado años 1..H vs base (%); d_gdpH = PIB del año H vs base (%); d_gini = Gini año H − base;
-  cost = d_gdp/(100·d_gini) (% del PIB acumulado por punto de Gini; negativo = pierde PIB);
-  keep = d_gini / d_gini de la DL piso sin reserva ni retorno normal (fl 0, r 0) con el mismo er, θ, eta y semilla;
-  r_own = retención marginal del dueño (media años 1..H, ponderada por ventas); r_avg = retención media (v6);
-  decl = utilidad declarada / distribuible (media años 1..H); exit = comercios que salieron de DL / total (año H).
-Uso: python analysis/v6.py runs/crec_v6_ret runs/crec_v6_ret_exit runs/crec_v6_ret_eta runs/crec_v6_anc
+"""Summary of the v6 sweeps (DESIGN §10-Q27 retention and Q30 anchoring to the tax base; ESTUDIO_CRECIMIENTO §9g):
+crec_v6_ret (reserve fl × normal return r × er × θ, seeds 7 and 11), crec_v6_ret_exit (with exit from DL measured with the
+average wedge), crec_v6_ret_eta (investment with eta 1) and crec_v6_anc (anchored declaration, same gap g for DL and for
+the taxes).
+Base: `none` with the same seed (from any of the directories: without redistribution the retention is 1 and er, eta and
+θ change nothing). H = last year (20):
+  d_gdp = cumulative GDP years 1..H vs base (%); d_gdpH = GDP in year H vs base (%); d_gini = Gini in year H − base;
+  cost = d_gdp/(100·d_gini) (% of cumulative GDP per Gini point; positive = loses GDP for each point of Gini reduced);
+  keep = d_gini / d_gini of floor DL without reserve or normal return (fl 0, r 0) with the same er, θ, eta and seed;
+  r_own = the owner's marginal retention (mean of years 1..H, weighted by sales); r_avg = average retention (v6);
+  decl = declared profit / distributable (mean of years 1..H); exit = firms that left DL / total (year H).
+Usage: python analysis/v6.py runs/crec_v6_ret runs/crec_v6_ret_exit runs/crec_v6_ret_eta runs/crec_v6_anc
 """
 import json, sys
 from pathlib import Path
@@ -59,7 +59,7 @@ for r in df[df.regime != "none"].itertuples():
     o["d_gini"] = r.gp[H] - b.gp[H]
     out.append(o)
 j = pd.DataFrame(out)
-# keep: contra la DL piso fl 0, r 0 del mismo grid de inversión (eta), er, θ y semilla, sin salida ni anclaje.
+# keep: against floor DL fl 0, r 0 of the same investment sweep (eta), er, θ and seed, without exit or anchoring.
 ref = j[(j["var"] == "dl_piso") & (j.fl == 0) & (j.r == 0) & (j.ex == 0) & (j.anc == 0)]
 refg = {(x.eta, x.er, x.sal, x.seed): x.d_gini for x in ref.itertuples()}
 j["keep"] = [x.d_gini / refg.get((x.eta, x.er, x.sal, x.seed), np.nan) for x in j.itertuples()]
@@ -86,13 +86,13 @@ def show(title, a, cols=COLS):
 
 
 ret = agg[agg.grid == "crec_v6_ret"]
-show("v6_ret (todas las semillas)", ret.sort_values(["er", "sal", "var", "fl", "r"]))
-# Solo semilla 7, para que todas las celdas comparen lo mismo.
+show("v6_ret (all seeds)", ret.sort_values(["er", "sal", "var", "fl", "r"]))
+# Seed 7 only, so that every cell compares the same thing.
 j7 = j[(j.grid == "crec_v6_ret") & (j.seed == 7)]
 for er in sorted(j7.er.unique()):
     for sal in sorted(j7[j7["var"] == "dl_piso"].sal.unique()):
         x = j7[(j7["var"] == "dl_piso") & (j7.er == er) & (j7.sal == sal)]
-        print(f"-- semilla 7, er {er}, θ {sal}: d_gdp (%) | d_gini | r_avg")
+        print(f"-- seed 7, er {er}, θ {sal}: d_gdp (%) | d_gini | r_avg")
         print(pd.concat([x.pivot_table(index="fl", columns="r", values=v).add_prefix(v[:6] + "_r") for v in ["d_gdp", "d_gini", "r_avg"]], axis=1).round(4).to_string())
         t = j7[(j7["var"] != "dl_piso") & (j7.er == er)][["var", "d_gdp", "d_gini"]]
         print(t.round(4).to_string(index=False))
@@ -101,6 +101,6 @@ show("v6_ret_exit", agg[agg.grid == "crec_v6_ret_exit"].sort_values(["sal", "fl"
 show("v6_ret_eta", agg[agg.grid == "crec_v6_ret_eta"].sort_values(["var", "fl", "r"]))
 anc = agg[agg.grid == "crec_v6_anc"].sort_values(["var", "fl", "sal", "gap"])
 show("v6_anc", anc, ["var", "fl", "r", "sal", "gap", "n", "d_gdp", "d_gdp_sd", "d_gdpH", "d_gini", "cost", "r_own", "r_avg", "decl"])
-# Las mismas configuraciones sin anclaje (er 0,2, semillas 7 y 11): DL piso desde v6_ret; impuestos desde v6_ret.
+# The same configurations without anchoring (er 0.2, seeds 7 and 11): floor DL from v6_ret; taxes from v6_ret.
 na = agg[(agg.grid == "crec_v6_ret") & (agg.er == 0.2) & (agg.eta == 0) & ((agg["var"] != "dl_piso") | (agg.r == 0.08))]
-show("sin anclaje (v6_ret, er 0,2)", na.sort_values(["var", "fl", "sal"]), ["var", "fl", "r", "sal", "n", "d_gdp", "d_gdp_sd", "d_gini", "cost", "r_own", "r_avg", "decl"])
+show("without anchoring (v6_ret, er 0.2)", na.sort_values(["var", "fl", "sal"]), ["var", "fl", "r", "sal", "n", "d_gdp", "d_gdp_sd", "d_gini", "cost", "r_own", "r_avg", "decl"])

@@ -1,6 +1,6 @@
-//! Reglas de consenso de Distribution Layer (DESIGN.md §3–§4, §3.3, §3.3c, §8b.2, §8c.5).
+//! Consensus rules of Distribution Layer (DESIGN.md §3–§4, §3.3, §3.3c, §8b.2, §8c.5).
 //!
-//! Determinista y sin floats: lo que corre aquí es lo mismo que correrá el nodo.
+//! Deterministic and float-free: what runs here is the same code the node will run.
 
 mod cascade;
 mod deleg;
@@ -14,7 +14,7 @@ pub use reputation::{reputation, reputation_with, Rep, Teleport, REP_SCALE};
 pub use identity::{effective_rep, Bind, BindKind, Deal, FineOutcome, Meta, EPOCH, EVASION_EPOCHS};
 pub use state::{Account, AccountId, Bytes32, Dirty, Error, Holding, Params, Relation, State, Violation};
 
-/// Unidades en que nace dividida cada cuenta (§3.2).
+/// Units each account is divided into at birth (§3.2).
 pub const U: i64 = 100_000_000;
-/// Escala de las fracciones `x` (1.0 = `X_SCALE`), igual a `U` para que `x · W ≤ 10¹⁶` quepa en i64.
+/// Scale of the fractions `x` (1.0 = `X_SCALE`), equal to `U` so that `x · W ≤ 10¹⁶` fits in i64.
 pub const X_SCALE: i64 = U;

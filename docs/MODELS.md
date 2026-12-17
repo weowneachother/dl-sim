@@ -50,3 +50,17 @@ and change their hours. Each regime runs as a separate economy with the same see
 Parameters that decide results: `eps_real` (owner effort), `eps_shift` (profit relabelled as wages), `eta` (whether
 investment responds) and `salience` (how much of the DL share people perceive). The header of `crecimiento.rs` lists
 the rest by version.
+
+## Spanish names you will meet
+
+| Name | Meaning | Name | Meaning |
+|---|---|---|---|
+| `comercio` | shops, trade | `estrella` | star (attack) |
+| `reputacion` | reputation | `granja` | farm (dense ring of fakes) |
+| `epocas` | epochs | `granja_aval` | farm with a bought endorsement |
+| `sanciones` | penalties | `uniforme`, `genesis`, `previa` | how reputation is seeded |
+| `economia` | economy | `prueba` | one offence per proven invoice |
+| `crecimiento` | growth | `epoca`, `epoca_hist` | one offence per epoch, without or with memory |
+| `sociedad` | society | `multa:M` | fine of M times the amount proven |
+| `almacen` | grocery shop | `empresas_publicas` | public companies |
+| `pesca_local` | local fishing | `DATOS.md` | data notes and sources |

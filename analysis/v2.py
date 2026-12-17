@@ -1,9 +1,9 @@
-"""Resumen de los grids v2.0 (crec_v2_agentes, crec_v2_invis, crec_v2_circ).
-Los parámetros salen del nombre del archivo. Base: `none` con la misma semilla y el mismo auto/cut/dom (para agentes);
-base0: `none` sin agentes. d_gdp = PIB acumulado años 1-20 vs base (%); d_gini = Gini final − base; d_gini_avg = media de
-la diferencia en los 20 años; cost = d_gdp/(100·d_gini) y cost_avg igual con d_gini_avg (positivo = cuesta PIB);
-net0 = Gini final − Gini de `none` sin agentes. ls = sueldos/PIB año 20; prov = utilidad de proveedores de agentes/PIB.
-Uso: python analysis/v2.py runs/crec_v2_agentes
+"""Summary of the v2.0 sweeps (crec_v2_agentes, crec_v2_invis, crec_v2_circ).
+The parameters come from the file name. Base: `none` with the same seed and the same auto/cut/dom (for agents);
+base0: `none` without agents. d_gdp = cumulative GDP years 1-20 vs base (%); d_gini = final Gini − base; d_gini_avg = mean
+difference over the 20 years; cost = d_gdp/(100·d_gini) and cost_avg the same with d_gini_avg (positive = costs GDP);
+net0 = final Gini − Gini of `none` without agents. ls = wages/GDP in year 20; prov = profit of agent providers/GDP.
+Usage: python analysis/v2.py runs/crec_v2_agentes
 """
 import json, re, sys
 from pathlib import Path

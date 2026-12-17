@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::{AccountId, State, U};
 
-/// Dueños por cuenta: la columna `W[·][j]` sin autopropiedad.
+/// Owners per account: column `W[·][j]` without self-ownership.
 pub struct OwnersIndex {
     owners: Vec<Vec<(AccountId, i64)>>,
 }
@@ -22,45 +22,45 @@ impl OwnersIndex {
     }
 }
 
-/// Deuda por cuenta para el embargo del flujo (§8c.5 punto 4b), en las mismas unidades que el `amount` de la
-/// cascada. Las cuentas sin deuda no aparecen. Ver `State::debts` y Q28 sobre qué unidad se usa.
+/// Debt per account for garnishment of the flow (§8c.5 point 4b), in the same units as the cascade's `amount`.
+/// Accounts without debt do not appear. See `State::debts` and Q28 on which unit is used.
 pub type Debts = BTreeMap<AccountId, u128>;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CascadeResult {
-    /// Lo que cada cuenta se queda al final (su autopropiedad más los restos del floor).
+    /// What each account keeps in the end (its self-ownership plus the floor remainders).
     pub kept: BTreeMap<AccountId, u64>,
-    /// Pagos bajo el umbral de polvo: quedan adeudados (§8b.2), no se mueven en esta ronda.
+    /// Payments below the dust threshold: they stay owed (§8b.2) and do not move in this round.
     pub dust_owed: u64,
-    /// Monto aún circulando al agotar `max_hops` (ciclos sin autopropiedad, Q9).
+    /// Amount still circulating when `max_hops` runs out (cycles without self-ownership, Q9).
     pub in_flight: u64,
     pub hops: usize,
-    /// Deuda pagada por embargo en esta cascada, por deudor (§8c.5 punto 4b). Vacío sin deudas.
+    /// Debt paid by garnishment in this cascade, per debtor (§8c.5 point 4b). Empty without debts.
     pub embargoed: BTreeMap<AccountId, u128>,
 }
 
-/// Reparto de §8b.2: un ingreso `amount` (unidades mínimas del riel) que entra a `A` se reparte
-/// según `W[·][A]/U`, y cada pago recibido se vuelve a repartir igual. Los restos del floor quedan
-/// con quien reparte. Conserva: `Σ kept + dust_owed + in_flight = amount`.
+/// Distribution of §8b.2: an income `amount` (smallest units of the rail) entering `A` is distributed according to
+/// `W[·][A]/U`, and each payment received is distributed again in the same way. Floor remainders stay with whoever
+/// distributes. Conserves: `Σ kept + dust_owed + in_flight = amount`.
 pub fn cascade(idx: &OwnersIndex, a: AccountId, amount: u64, dust: u64, max_hops: usize) -> CascadeResult {
     cascade_embargo(idx, &mut Debts::new(), a, amount, dust, max_hops)
 }
 
-/// Cascada con embargo del flujo (§8c.5 punto 4b, Q28). Si a un dueño `k` le llega su parte `m` y
-/// `debts[k] > 0`, se embarga `min(m, debts[k])`: se reparte entre los dueños de `k` en proporción a `W[·][k]`
-/// (sin `W[k][k]`) y se descuenta de `debts[k]`. Lo que sobra le llega a `k` y se reparte como siempre.
+/// Cascade with garnishment of the flow (§8c.5 point 4b, Q28). If an owner `k` is due its part `m` and `debts[k] >
+/// 0`, `min(m, debts[k])` is garnished: it is distributed among the owners of `k` in proportion to `W[·][k]` (without
+/// `W[k][k]`) and deducted from `debts[k]`. What is left reaches `k` and is distributed as usual.
 ///
-/// - Lo embargado llega a los dueños de `k` como cualquier otra parte, en el salto siguiente: si alguno de ellos
-///   también debe, se le embarga igual (cascada de embargos, cuenta saltos contra `max_hops`).
-/// - El ingreso propio de `a` (lo que entra a su dirección de distribución) no se embarga: el embargo solo toca
-///   lo que una cuenta recibe como dueña.
-/// - La deuda baja por todo lo que se embarga (`min(deuda, lo que llega)`): el polvo queda adeudado a los
-///   acreedores y los restos del floor del reparto embargado van al mayor dueño de `k` (no quedan con `k`, a
-///   diferencia de la cascada normal: si no, una deuda chica con varios dueños no se saldaría nunca).
-/// - Si `k` no tiene dueños, no hay a quién redirigir: recibe todo y la deuda no cambia.
+/// - What is garnished reaches the owners of `k` like any other part, on the next hop: if one of them is also in
+///   debt, it is garnished too (a cascade of garnishments, which counts hops against `max_hops`).
+/// - The own income of `a` (what enters its distribution address) is not garnished: garnishment only touches what an
+///   account receives as an owner.
+/// - The debt goes down by everything that is garnished (`min(debt, what arrives)`): dust stays owed to the
+///   creditors, and the floor remainders of the garnished distribution go to the largest owner of `k` (they do not
+///   stay with `k`, unlike in the normal cascade: otherwise a small debt with several owners would never be settled).
+/// - If `k` has no owners, there is nobody to redirect to: it receives everything and the debt does not change.
 ///
-/// `debts` se actualiza en el lugar y lo pagado queda en `embargoed`. Sin deudas es idéntica a `cascade`.
-/// Conserva lo mismo que `cascade`.
+/// `debts` is updated in place and what was paid is left in `embargoed`. Without debts it is identical to `cascade`.
+/// Conserves the same as `cascade`.
 pub fn cascade_embargo(
     idx: &OwnersIndex,
     debts: &mut Debts,
@@ -70,7 +70,7 @@ pub fn cascade_embargo(
     max_hops: usize,
 ) -> CascadeResult {
     let mut res = CascadeResult::default();
-    // Partes que llegan a una cuenta como dueña (sujetas a embargo). El ingreso inicial de `a` entra aparte.
+    // Parts that reach an account as an owner (subject to garnishment). The initial income of `a` enters separately.
     let mut arrivals: BTreeMap<AccountId, u64> = BTreeMap::new();
     let mut income: BTreeMap<AccountId, u64> = BTreeMap::new();
     if amount > 0 {
@@ -79,14 +79,14 @@ pub fn cascade_embargo(
     while !(income.is_empty() && arrivals.is_empty()) && res.hops < max_hops {
         res.hops += 1;
         let mut next: BTreeMap<AccountId, u64> = BTreeMap::new();
-        // 1. Embargo: lo que llega a un deudor se redirige a sus dueños hasta saldar la deuda.
+        // 1. Garnishment: what reaches a debtor is redirected to its owners until the debt is settled.
         for (k, m) in arrivals {
             let rest = m - embargo(idx, debts, k, m, dust, &mut next, &mut res);
             if rest > 0 {
                 *income.entry(k).or_default() += rest;
             }
         }
-        // 2. Reparto normal de §8b.2.
+        // 2. Normal distribution of §8b.2.
         for (i, m) in income {
             let paid = split(&idx.owners[i as usize], m, U as u128, dust, &mut next, &mut res.dust_owed);
             *res.kept.entry(i).or_default() += m - paid;
@@ -98,7 +98,7 @@ pub fn cascade_embargo(
     res
 }
 
-/// Embarga hasta `m` de la deuda de `k` y lo reparte entre sus dueños. Devuelve lo redirigido.
+/// Garnishes up to `m` of the debt of `k` and distributes it among its owners. Returns the amount redirected.
 fn embargo(
     idx: &OwnersIndex,
     debts: &mut Debts,
@@ -116,9 +116,9 @@ fn embargo(
     }
     let pay = (*debt).min(m as u128) as u64;
     let mut paid = split(owners, pay, owned, dust, next, &mut res.dust_owed);
-    // Restos del floor: al mayor dueño (a igual `w`, el de menor índice), así la deuda baja por todo lo embargado.
-    // Sin esto una deuda menor que la cantidad de dueños (p. ej. 1 con tres dueños: floor 0 para todos) no se
-    // salda nunca y el embargo queda activo para siempre (hallado con `dl-tx`, NODE_PLAN §9 #1).
+    // Floor remainders: to the largest owner (for equal `w`, the one with the lowest index), so the debt goes down by
+    // everything garnished. Without this, a debt smaller than the number of owners (e.g. 1 with three owners: floor 0
+    // for all) is never settled and the garnishment stays active forever (found with `dl-tx`, NODE_PLAN §9 #1).
     let rest = pay - paid;
     if rest > 0 {
         let &(top, _) = owners.iter().max_by(|x, y| x.1.cmp(&y.1).then(y.0.cmp(&x.0))).expect("owned > 0");
@@ -139,8 +139,8 @@ fn embargo(
     paid
 }
 
-/// Reparte `m` entre `owners` según `w / denom` con floor. Las partes bajo `dust` quedan adeudadas.
-/// Devuelve el total repartido (el resto del floor queda con quien reparte).
+/// Distributes `m` among `owners` according to `w / denom` with floor. Parts below `dust` stay owed. Returns the
+/// total distributed (the floor remainder stays with whoever distributes).
 fn split(
     owners: &[(AccountId, i64)],
     m: u64,
@@ -151,7 +151,7 @@ fn split(
 ) -> u64 {
     let mut paid = 0u64;
     for &(k, w) in owners {
-        // m ≤ ~10¹⁰ (rieles en sats), w ≤ 10⁸: u128 evita desbordes con montos grandes.
+        // m ≤ ~10¹⁰ (rails in sats), w ≤ 10⁸: u128 avoids overflow with large amounts.
         let share = (m as u128 * w as u128 / denom) as u64;
         if share == 0 {
             continue;

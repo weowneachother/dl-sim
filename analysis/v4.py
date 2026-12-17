@@ -1,18 +1,18 @@
-"""Resumen de los grids v4 (reciprocidad, DESIGN §8b.7 / §10-Q29): crec_v4_recip, crec_v4_recip_sens, crec_v4_recip_ext.
-Base: `none` con la misma semilla. Horizonte H = último año (20):
-  d_gdp  = PIB acumulado años 1..H vs base (%);   d_gini = Gini año H − base;   cost = d_gdp/(100·d_gini)
-  (positivo = cuesta PIB por punto de Gini, la misma definición de §9c/§9d);   lvl = PIB del año H vs base (%).
-Contra la misma variante DL sin la regla (mismo θ y semilla): rr_gdp = ΔPIB acumulado (%), rr_gini = ΔGini;
-  rr_cost = rr_gdp/(100·rr_gini) (costo marginal de la regla por punto de Gini que agrega; si rr_gini > 0 la regla
-  sube la desigualdad).
-Regla: decl = utilidad declarada / distribuible (media años 1..H); wdep = sueldo depositado en la dirección de
-  distribución / sueldo (media años 1..H); astar = meta a* de la red (año H); f_ad / f_bz = fracción de personas con
-  ingreso / comercios con dueño con f < 1 (año H); fm_* = f medio; cp_ad / cp_bz = fracción que adhirió (año H);
-  lost = lo reasignado por f < 1 / lo repartido en cascada (media); leak = fuga al exterior / cascada (media).
-Rubros: inc_lo = ingreso disponible medio de adultos (empleados y dueños) del rubro de menor margen, acumulado años
-  1..H, vs base (%); inc_hi = ídem del rubro de mayor margen; rr_lo / rr_hi = ídem vs la misma DL sin regla.
-Dentro/fuera: g_pen / g_npen = Gini año H de hogares con algún adulto con f < 1 / del resto.
-Uso: python analysis/v4.py runs/crec_v4_recip [runs/crec_v4_recip_sens ...]
+"""Summary of the v4 sweeps (reciprocity, DESIGN §8b.7 / §10-Q29): crec_v4_recip, crec_v4_recip_sens, crec_v4_recip_ext.
+Base: `none` with the same seed. Horizon H = last year (20):
+  d_gdp  = cumulative GDP years 1..H vs base (%);   d_gini = Gini in year H − base;   cost = d_gdp/(100·d_gini)
+  (positive = costs GDP per Gini point, the same definition as in §9c/§9d);   lvl = GDP in year H vs base (%).
+Against the same DL variant without the rule (same θ and seed): rr_gdp = Δ cumulative GDP (%), rr_gini = ΔGini;
+  rr_cost = rr_gdp/(100·rr_gini) (marginal cost of the rule per Gini point it adds; if rr_gini > 0 the rule
+  raises inequality).
+Rule: decl = declared profit / distributable (mean of years 1..H); wdep = wage deposited at the distribution
+  address / wage (mean of years 1..H); astar = the network's target a* (year H); f_ad / f_bz = fraction of people with
+  income / firms with an owner with f < 1 (year H); fm_* = mean f; cp_ad / cp_bz = fraction that adhered (year H);
+  lost = amount reassigned because f < 1 / amount distributed in the cascade (mean); leak = leakage abroad / cascade (mean).
+Sectors: inc_lo = mean disposable income of adults (employees and owners) in the lowest-margin sector, cumulative over years
+  1..H, vs base (%); inc_hi = same for the highest-margin sector; rr_lo / rr_hi = same vs the same DL without the rule.
+Inside/outside: g_pen / g_npen = Gini in year H of households with at least one adult with f < 1 / of the rest.
+Usage: python analysis/v4.py runs/crec_v4_recip [runs/crec_v4_recip_sens ...]
 """
 import json, sys
 from pathlib import Path
@@ -69,10 +69,10 @@ out = []
 for g, dg in df.groupby("grid"):
     base = {r.seed: r for r in dg[dg.regime == "none"].itertuples()}
     off = {(r.var, r.sal, r.seed): r for r in dg[(dg.rc == 0) & dg.regime.str.startswith("dl")].itertuples()}
-    if not off:  # grids de sensibilidad: la DL sin regla está en crec_v4_recip
+    if not off:  # sensitivity sweeps: DL without the rule is in crec_v4_recip
         off = {(r.var, r.sal, r.seed): r for r in df[(df.grid == "crec_v4_recip") & (df.rc == 0) & df.regime.str.startswith("dl")].itertuples()}
     for r in dg[dg.regime != "none"].itertuples():
-        if r.seed not in base:  # corrida parcial sin su base
+        if r.seed not in base:  # partial run without its base
             continue
         b = base[r.seed]
         H = r.H
@@ -105,7 +105,7 @@ agg = agg.reset_index()
 outdir = Path(sys.argv[1])
 agg.to_csv(outdir / "resumen_v4.csv", index=False)
 pd.set_option("display.width", 320); pd.set_option("display.max_rows", 500); pd.set_option("display.max_columns", 60)
-print(f"rubro de menor margen: {df.lo_name.iloc[0]}; de mayor margen: {df.hi_name.iloc[0]}")
+print(f"lowest-margin sector: {df.lo_name.iloc[0]}; highest-margin sector: {df.hi_name.iloc[0]}")
 A = ["grid", "var", "sal", "rc", "ref", "fm", "rs", "rh", "ni", "ext", "n", "d_gdp", "d_gdp_sd", "d_gini", "cost", "lvl"]
 B = ["grid", "var", "sal", "rc", "ref", "fm", "rs", "rh", "ni", "ext", "rr_gdp", "rr_gini", "rr_cost", "rr_decl", "rr_wdep", "rr_lo", "rr_hi", "inc_lo", "inc_hi"]
 C = ["grid", "var", "sal", "rc", "ref", "fm", "rs", "rh", "ni", "ext", "decl", "wdep", "ell", "astar", "f_ad", "f_bz", "fm_ad", "fm_bz", "cp_ad", "cp_bz", "lost", "leak", "g_pen", "g_npen"]

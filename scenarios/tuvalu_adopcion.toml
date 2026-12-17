@@ -1,5 +1,5 @@
-# Tuvalu (SIM_ECONOMIA.md, E1–E4), AUD/año. Fuente de cada valor: data/tuvalu/DATOS.md y tuvalu.json.
-# [EST] = estimación (no publicado). Meta sin DL: Gini HIES 2022 = 0.39 (IC 0.36–0.42).
+# Tuvalu (SIM_ECONOMIA.md, E1–E4), AUD/year. Source of each value: data/tuvalu/DATOS.md and tuvalu.json.
+# [EST] = estimate (not published). Target without DL: HIES 2022 Gini = 0.39 (CI 0.36–0.42).
 name = "tuvalu_adopcion"
 seed = 7
 days = 365
@@ -7,14 +7,14 @@ sample_every = 30
 
 [pop]
 households = 1799
-scale = 0.1            # Censo 2022
-household_size_mean = 6.0    # Censo 2022
-adults_share = 0.67          # [EST] 15+ años
+scale = 0.1            # 2022 Census
+household_size_mean = 6.0    # 2022 Census
+adults_share = 0.67          # [EST] aged 15+
 
 [ext]
-fishing = 38_100_000         # FMI Art. IV 2025, ejecución 2024
+fishing = 38_100_000         # IMF Art. IV 2025, 2024 outturn
 dottv = 11_200_000
-trust_fund = 0               # TTF no repartió en 2024
+trust_fund = 0               # the TTF made no distribution in 2024
 grants = 23_800_000
 remittances = 770_000        # BoP 2024
 remittance_household_share = 0.19  # HIES 2022
@@ -23,21 +23,21 @@ remittance_household_share = 0.19  # HIES 2022
 employees = 1467             # Nominal Roll 2025-26
 wage_mean = 25_300           # [EST] Staffing 37.1M / 1467
 transfers = 2_000_000        # [EST]
-purchases = 20_000_000       # [EST] compras locales del gasto 101.3M
+purchases = 20_000_000       # [EST] local purchases out of spending of 101.3M
 
 [hh]
-consume_rate = 0.8           # [EST] gasto monetario 39.3M / ingreso ~49.5M
+consume_rate = 0.8           # [EST] cash spending 39.3M / income ~49.5M
 purchases_per_adult_day = 0.6
-subsistence_per_capita = 370 # HIES 2022: producción propia ~8% del ingreso (H-hechos, LITERATURA_DESIGUALDAD.md)
-imputed_rent_per_capita = 650 # HIES 2022: renta imputada ~14% del ingreso
+subsistence_per_capita = 370 # HIES 2022: own production ~8% of income (H-hechos, LITERATURA_DESIGUALDAD.md)
+imputed_rent_per_capita = 650 # HIES 2022: imputed rent ~14% of income
 owner_pool = 0.15
 wage_dist = 0.5
 
-# Empleo privado total 1380 (Censo 2022 − públicos, incluye empresas públicas). Salario privado: [EST], no publicado.
-# spend_share desde HIES 2022 Tabla 12, sin renta imputada.
+# Total private employment 1380 (2022 Census − public, includes public enterprises). Private wage: [EST], not published.
+# spend_share from HIES 2022 Table 12, excluding imputed rent.
 [[kinds]]
-kind = "almacen"             # alimentos, alcohol/kava, ropa, muebles, varios
-count = 60                   # [EST] no hay registro de comercios ni fusi
+kind = "almacen"             # food, alcohol/kava, clothing, furniture, miscellaneous
+count = 60                   # [EST] there is no registry of shops or fusi
 employees = 400
 wage_mean = 9_000
 spend_share = 0.50
@@ -47,7 +47,7 @@ import_share = 0.75          # [EST]
 popularity_sigma = 1.2
 
 [[kinds]]
-kind = "servicios"           # restaurantes, recreación, servicios personales
+kind = "servicios"           # restaurants, recreation, personal services
 count = 40
 employees = 250
 wage_mean = 10_000
@@ -86,18 +86,18 @@ margin = 0.3
 import_share = 0.15
 
 [[kinds]]
-kind = "empresas_publicas"   # 8 SOE: NBT, DBT, TPL, TVBC, TMTI, NAFICOT, TEC, TTC (Fiscal Risk Report 2025)
+kind = "empresas_publicas"   # 8 SOEs: NBT, DBT, TPL, TVBC, TMTI, NAFICOT, TEC, TTC (Fiscal Risk Report 2025)
 count = 8
 public = true
 employees = 400
 wage_mean = 18_000
-spend_share = 0.15           # electricidad, telecom, banca
+spend_share = 0.15           # electricity, telecom, banking
 gov_share = 0.25
 margin = 0.1
 import_share = 0.4
 
 [dl]
-dust_min = 100_000           # θ = 0.1%: W ~42 entradas/cuenta en vez de ~800
+dust_min = 100_000           # θ = 0.1%: W ~42 entries/account instead of ~800
 ext_margin = 0.1
 
 [attack]

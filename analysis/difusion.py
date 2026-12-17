@@ -1,4 +1,4 @@
-"""Gráficos de la fase 2 (S1–S3, S8) a partir de runs/<name>/*.csv."""
+"""Plots for phase 2 (S1–S3, S8) from runs/<name>/*.csv."""
 import re
 import sys
 from pathlib import Path
@@ -19,17 +19,17 @@ for f in sorted(run.glob("n*_xmin*_dust*.csv")):
 df = pd.concat(frames)
 
 panels = [
-    ("density", "densidad nnz/n²"),
-    ("frac_lt_100", "fracción de entradas < 100 unidades"),
-    ("self_p50", "autopropiedad mediana"),
-    ("ns_per_entry", "ns por entrada tocada"),
+    ("density", "density nnz/n²"),
+    ("frac_lt_100", "fraction of entries < 100 units"),
+    ("self_p50", "median self-ownership"),
+    ("ns_per_entry", "ns per touched entry"),
 ]
 fig, axes = plt.subplots(2, 2, figsize=(12, 8))
 for ax, (col, title) in zip(axes.flat, panels):
     for (n, x, du), g in df.groupby(["n", "x_min", "dust"]):
         ax.plot(g.ex_per_node, g[col], ls="-" if n == df.n.min() else "--", label=f"n={n} x_min={x:g} θ={du}")
     ax.set_title(title)
-    ax.set_xlabel("intercambios por cuenta")
+    ax.set_xlabel("exchanges per account")
 axes[0, 0].legend(fontsize=7)
 fig.tight_layout()
 fig.savefig(run / "difusion.png", dpi=110)

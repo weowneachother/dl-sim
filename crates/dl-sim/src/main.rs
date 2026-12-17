@@ -1,7 +1,7 @@
-//! Simulador de difusión (SIMULATOR.md fase 2: S1, S2, S3, S8).
+//! Diffusion simulator (SIMULATOR.md phase 2: S1, S2, S3, S8).
 //!
-//! Uso: `dl-sim scenarios/difusion.toml` → `runs/<name>/n<N>_xmin<X>.csv`, una fila por muestra.
-//! El comportamiento de los agentes puede usar floats; las reglas de estado son las de `dl-core`.
+//! Usage: `dl-sim scenarios/difusion.toml` → `runs/<name>/n<N>_xmin<X>.csv`, one row per sample. Agent behaviour may
+//! use floats; the state rules are those of `dl-core`.
 
 use std::{fs, io::Write, path::PathBuf, time::Instant};
 
@@ -15,7 +15,7 @@ struct Scenario {
     name: String,
     seed: u64,
     ticks: usize,
-    /// Intercambios por tick, como fracción de n.
+    /// Exchanges per tick, as a fraction of n.
     exchanges_per_node: f64,
     sample_every: usize,
     network: Network,
@@ -25,19 +25,19 @@ struct Scenario {
 
 #[derive(Deserialize, Clone)]
 struct Network {
-    /// Aristas por nodo nuevo en Barabási–Albert (clientes de negocios grandes).
+    /// Edges per new node in Barabási–Albert (customers of large businesses).
     ba_m: usize,
-    /// Vecinos a cada lado en el anillo local (burbujas, §XII del paper).
+    /// Neighbours on each side in the local ring (bubbles, §XII of the paper).
     local_k: usize,
-    /// Probabilidad de que un par salga del anillo local en vez de la red BA.
+    /// Probability that a pair comes from the local ring instead of the BA network.
     local_p: f64,
 }
 
 #[derive(Deserialize, Clone)]
 struct XDist {
-    /// Probabilidad de que una parte no negocie nada (x = 0, solo aplica x_min).
+    /// Probability that a party negotiates nothing (x = 0, only x_min applies).
     handshake_p: f64,
-    /// Si negocia, x es log-uniforme en [lo, hi].
+    /// If it negotiates, x is log-uniform in [lo, hi].
     lo: f64,
     hi: f64,
 }
@@ -46,7 +46,7 @@ struct XDist {
 struct Sweep {
     n: Vec<usize>,
     x_min: Vec<f64>,
-    /// Umbral de polvo θ en unidades (experimental).
+    /// Dust threshold θ in units (experimental).
     #[serde(default)]
     dust_min: Vec<i64>,
 }
@@ -56,8 +56,8 @@ frac_lt_100,frac_lt_10k,self_mean,self_p10,self_p50,self_p90,frac_self_lt_50,act
 ns_per_entry,touched_mean";
 
 fn main() {
-    let path = std::env::args().nth(1).expect("uso: dl-sim <escenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("leer escenario")).expect("TOML válido");
+    let path = std::env::args().nth(1).expect("usage: dl-sim <scenario.toml>");
+    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
     let out_dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&out_dir).unwrap();
 
@@ -73,7 +73,7 @@ fn main() {
                 let file = out_dir.join(format!("n{n}_xmin{x_min}_dust{dust}.csv"));
                 let t = Instant::now();
                 run(sc, n, x_min, dust, &file);
-                eprintln!("{} listo en {:.1}s", file.display(), t.elapsed().as_secs_f64());
+                eprintln!("{} done in {:.1}s", file.display(), t.elapsed().as_secs_f64());
             });
         }
     });
@@ -83,7 +83,7 @@ fn to_x(f: f64) -> i64 {
     (f * X_SCALE as f64).round() as i64
 }
 
-/// Red de libre escala más anillo local. Devuelve la lista de aristas BA.
+/// Scale-free network plus local ring. Returns the list of BA edges.
 fn barabasi_albert(n: usize, m: usize, rng: &mut ChaCha8Rng) -> Vec<(u32, u32)> {
     let mut edges = Vec::with_capacity(n * m);
     let mut ends: Vec<u32> = Vec::with_capacity(2 * n * m);
@@ -143,7 +143,7 @@ fn run(sc: &Scenario, n: usize, x_min: f64, dust_min: i64, file: &PathBuf) {
             };
             let (xa, xb) = (sample_x(&sc.x, &mut rng), sample_x(&sc.x, &mut rng));
             let t = Instant::now();
-            let touched = state.exchange(a, b, xa, xb).expect("intercambio válido");
+            let touched = state.exchange(a, b, xa, xb).expect("valid exchange");
             win_ns += t.elapsed().as_nanos();
             win_touched += touched as u64;
             win_ex += 1;
@@ -156,7 +156,7 @@ fn run(sc: &Scenario, n: usize, x_min: f64, dust_min: i64, file: &PathBuf) {
             (win_ns, win_touched, win_ex) = (0, 0, 0);
         }
     }
-    state.check_invariants().expect("invariantes al final de la corrida");
+    state.check_invariants().expect("invariants at the end of the run");
 }
 
 fn pct<T: Copy>(sorted: &[T], p: f64) -> T {

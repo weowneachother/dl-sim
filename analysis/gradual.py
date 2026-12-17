@@ -1,7 +1,7 @@
-"""Resumen de runs/crec_gradual: cada variante contra `none` (misma semilla).
-ramp/adapt salen del nombre del archivo. d_gdp = PIB acumulado años 1-20 vs none (%); d_gini = Gini final − none;
-d_gini_avg = media de la diferencia de Gini en los 20 años; cost = d_gdp / (−100·d_gini); cost_avg usa d_gini_avg.
-Uso: python analysis/gradual.py runs/crec_gradual
+"""Summary of runs/crec_gradual: each variant against `none` (same seed).
+ramp/adapt come from the file name. d_gdp = cumulative GDP years 1-20 vs none (%); d_gini = final Gini − none;
+d_gini_avg = mean Gini difference over the 20 years; cost = d_gdp / (−100·d_gini); cost_avg uses d_gini_avg.
+Usage: python analysis/gradual.py runs/crec_gradual
 """
 import json, re, sys
 from pathlib import Path
@@ -17,7 +17,7 @@ for f in sorted(run.glob("*.json")):
                      gdp_cum=sum(r["gdp"] for r in s[1:]), gini=s[-1]["inc"]["gini"],
                      gpath=[r["inc"]["gini"] for r in s[1:]], r_own=s[-1]["r_owner"], r_own5=s[min(5, len(s)-1)]["r_owner"]))
 df = pd.DataFrame(rows)
-base = df[df.regime == "none"].set_index("seed")  # none no depende de ε_real
+base = df[df.regime == "none"].set_index("seed")  # none does not depend on ε_real
 j = df[df.regime != "none"].copy()
 j["d_gdp"] = [100 * (r.gdp_cum / base.loc[r.seed, "gdp_cum"] - 1) for r in j.itertuples()]
 j["d_gini"] = [r.gini - base.loc[r.seed, "gini"] for r in j.itertuples()]
@@ -26,7 +26,7 @@ agg = j.groupby(["regime", "er", "sal", "half", "adapt", "jnd", "ramp"]).agg(
     n=("seed", "size"), d_gdp=("d_gdp", "mean"), d_gini=("d_gini", "mean"), d_gini_avg=("d_gini_avg", "mean"),
     r5=("r_own5", "mean"), r20=("r_own", "mean")).reset_index()
 agg["cost"] = agg.d_gdp / (-100 * agg.d_gini)
-agg["cost_avg"] = agg.d_gdp / (-100 * agg.d_gini_avg)  # por punto de Gini medio en los 20 años
+agg["cost_avg"] = agg.d_gdp / (-100 * agg.d_gini_avg)  # per point of mean Gini over the 20 years
 agg.drop(columns=[]).to_csv(run / "resumen.csv", index=False)
 pd.set_option("display.width", 250); pd.set_option("display.max_rows", 500)
 print(agg.round(3).to_string(index=False))

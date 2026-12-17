@@ -1,34 +1,34 @@
-# Tuvalu — datos para calibrar la simulación
+# Tuvalu — data for calibrating the simulation
 
-> Recopilado el 2026-10-04. Montos en AUD (la moneda local) salvo que se indique otra cosa. **[EST]** marca una estimación derivada (no publicada) y **[NO ENCONTRADO]** un dato que falta. Los parámetros para el modelo están en `tuvalu.json`.
+> Compiled on 2026-10-04. Amounts in AUD (the local currency) unless stated otherwise. **[EST]** marks a derived (unpublished) estimate and **[NOT FOUND]** a missing figure. The model parameters are in `tuvalu.json`.
 
-## Fuentes
+## Sources
 
-| Clave | Documento | URL |
+| Key | Document | URL |
 |---|---|---|
-| CENSO22 | Population and Housing Census 2022, informe (CSD, 2023-24) | https://stats.gov.tv/download/85/population-and-housing-census/1836/tuvalu_2022_census_report.pdf |
+| CENSO22 | Population and Housing Census 2022, report (CSD, 2023-24) | https://stats.gov.tv/download/85/population-and-housing-census/1836/tuvalu_2022_census_report.pdf |
 | HIES22 | Household Income and Expenditure Survey 2022 (SPC/CSD, 2024) | https://stats.gov.tv/download/86/household-income-and-expenditure-survey-hies/1652/tuvalu_2022_hies_report.pdf |
 | HIES16 | HIES 2015/16 (CSD/SPC, 2018) | https://finance.gov.tv/wp-content/uploads/2022/05/HIES-2016-Report.pdf |
-| PIB24 | Tuvalu GDP 2024 (CSD, 31-oct-2025), informe y tablas | https://stats.gov.tv/download/70/national-accounts/1948/gdp-tables-2024.xlsx · https://stats.gov.tv/news/tuvalu-gdp-2024/ |
-| FMI25 | IMF Article IV 2025, Country Report 25/257 (copia alojada por el ADB) | https://www.adb.org/sites/default/files/linked-documents/58548-001-imf.pdf · página oficial: https://www.imf.org/en/Publications/CR/Issues/2025/09/12/Tuvalu-2025-Article-IV-Consultation-Press-Release-Staff-Report-and-Statement-by-the-570252 |
-| PRES25 | National Budget 2024-2025 (Min. Finanzas) | https://finance.gov.tv/wp-content/uploads/2024/07/National-Budget-2024-2025.pdf |
-| NOM26 | Nominal Roll 2025-2026 (Min. Finanzas) | https://finance.gov.tv/wp-content/uploads/2025/07/2025-2026-Nominal-Roll.pdf |
-| FRR25 | Fiscal Risk Report 2025 (Min. Finanzas) | https://finance.gov.tv/wp-content/uploads/2025/04/2025-FISCAL-RISK-REPORT.pdf |
-| BMPOB | World Bank, Tuvalu Poverty Brief (oct 2024) | https://documents1.worldbank.org/curated/en/099710201132510971/pdf/IDU11fef57d11654c14c2119d901b3b2ac18af91.pdf |
+| PIB24 | Tuvalu GDP 2024 (CSD, 31 Oct 2025), report and tables | https://stats.gov.tv/download/70/national-accounts/1948/gdp-tables-2024.xlsx · https://stats.gov.tv/news/tuvalu-gdp-2024/ |
+| FMI25 | IMF Article IV 2025, Country Report 25/257 (copy hosted by the ADB) | https://www.adb.org/sites/default/files/linked-documents/58548-001-imf.pdf · official page: https://www.imf.org/en/Publications/CR/Issues/2025/09/12/Tuvalu-2025-Article-IV-Consultation-Press-Release-Staff-Report-and-Statement-by-the-570252 |
+| PRES25 | National Budget 2024-2025 (Min. of Finance) | https://finance.gov.tv/wp-content/uploads/2024/07/National-Budget-2024-2025.pdf |
+| NOM26 | Nominal Roll 2025-2026 (Min. of Finance) | https://finance.gov.tv/wp-content/uploads/2025/07/2025-2026-Nominal-Roll.pdf |
+| FRR25 | Fiscal Risk Report 2025 (Min. of Finance) | https://finance.gov.tv/wp-content/uploads/2025/04/2025-FISCAL-RISK-REPORT.pdf |
+| BMPOB | World Bank, Tuvalu Poverty Brief (Oct 2024) | https://documents1.worldbank.org/curated/en/099710201132510971/pdf/IDU11fef57d11654c14c2119d901b3b2ac18af91.pdf |
 
-El Pacific Data Hub (pacificdata.org) devolvió 403 y no se pudo consultar. Las cifras del WB WDI no se bajaron por separado, porque el PIB oficial (CSD) y la balanza de pagos (FMI) son más recientes.
+The Pacific Data Hub (pacificdata.org) returned 403 and could not be consulted. The WB WDI figures were not downloaded separately, because the official GDP (CSD) and the balance of payments (IMF) are more recent.
 
-## 1. Población
+## 1. Population
 
-**Totales (CENSO22, 2022):**
-- Población residente: **10,632** personas.
-- Enumerada: 10,643 (5,507 hombres, 5,136 mujeres).
-- Censos anteriores: 10,640 (2012) y 10,507 (2017).
-- El FMI25 estima **9,853** para 2024 y señala que la emigración genera escasez de mano de obra.
+**Totals (CENSO22, 2022):**
+- Resident population: **10,632** people.
+- Enumerated: 10,643 (5,507 men, 5,136 women).
+- Earlier censuses: 10,640 (2012) and 10,507 (2017).
+- FMI25 estimates **9,853** for 2024 and notes that emigration is causing labour shortages.
 
-**Por isla (residentes, CENSO22, 2022):**
+**By island (residents, CENSO22, 2022):**
 
-| Isla | Personas | Hogares |
+| Island | People | Households |
 |---|---|---|
 | Funafuti (capital) | 6,602 | 980 |
 | Vaitupu | 1,007 | 203 |
@@ -41,367 +41,367 @@ El Pacific Data Hub (pacificdata.org) devolvió 403 y no se pudo consultar. Las 
 | Niulakita | 36 | 8 |
 | **Total** | **10,632** | **1,799** |
 
-Las islas exteriores suman 4,030 personas y 819 hogares.
+The outer islands add up to 4,030 people and 819 households.
 
-**Estructura etaria (CENSO22):**
-- 0–14 años: 34%.
-- 15–59 años: 56%.
-- 60 años o más: 10%.
-- Mediana: 24 años.
+**Age structure (CENSO22):**
+- 0–14 years: 34%.
+- 15–59 years: 56%.
+- 60 years or over: 10%.
+- Median: 24 years.
 
-## 2. Hogares
+## 2. Households
 
 **CENSO22 (2022):**
-- **1,799** hogares.
-- Tamaño medio **6.0** personas: Funafuti 6.8, islas exteriores 5.1.
+- **1,799** households.
+- Mean size **6.0** people: Funafuti 6.8, outer islands 5.1.
 
 **HIES22 (2022):**
-- 1,799 hogares, población de jure 10,941.
-- Tamaño medio 6.1: urbano 6.9, rural 5.1.
+- 1,799 households, de jure population 10,941.
+- Mean size 6.1: urban 6.9, rural 5.1.
 
-**HIES16:** 1,872 hogares (870 urbanos, 1,002 rurales).
+**HIES16:** 1,872 households (870 urban, 1,002 rural).
 
-## 3. PIB
+## 3. GDP
 
-**Fuente PIB24, AUD millones, precios corrientes:**
+**Source PIB24, AUD millions, current prices:**
 
-| Año | 2016 | 2019 | 2022 | 2023 | 2024 |
+| Year | 2016 | 2019 | 2022 | 2023 | 2024 |
 |---|---|---|---|---|---|
-| PIB nominal | 55.6 | 77.4 | 78.1 | 76.1 | **85.5** |
+| Nominal GDP | 55.6 | 77.4 | 78.1 | 76.1 | **85.5** |
 
 **2024:**
-- PIB real: 60.7M AUD a precios de 2016, con crecimiento de **+3.1%**.
-- PIB per cápita: **AUD 8,680** (FMI25, 2024).
-- Con el censo como denominador da ≈ 8,040 **[EST]**.
-- PIB en USD: ≈ **USD 56M** **[EST]**, convirtiendo 85.5M AUD al promedio 2024 de ≈ 0.66 USD/AUD. No es un dato WDI.
-- Inflación (IPC): 1.2% (FMI25).
+- Real GDP: 60.7M AUD at 2016 prices, with growth of **+3.1%**.
+- GDP per capita: **AUD 8,680** (FMI25, 2024).
+- With the census as denominator it comes to ≈ 8,040 **[EST]**.
+- GDP in USD: ≈ **USD 56M** **[EST]**, converting 85.5M AUD at the 2024 average of ≈ 0.66 USD/AUD. This is not a WDI figure.
+- Inflation (CPI): 1.2% (FMI25).
 
-**Por sector (PIB24, 2024, AUD millones, precios corrientes):**
+**By sector (PIB24, 2024, AUD millions, current prices):**
 
-| Sector | AUD M | Notas |
+| Sector | AUD M | Notes |
 |---|---|---|
-| Administración pública | 20.1 | |
-| Comercio | 10.9 | |
-| Construcción | 8.3 | |
-| Educación | 7.5 | |
-| Finanzas | 6.7 | |
-| Agricultura, ganadería y pesca | 6.6 | cultivos 2.1, ganado 2.5, pesca 2.0 |
-| Salud | 6.2 | |
-| Inmobiliario | 5.7 | 5.2 es vivienda propia imputada |
-| Transporte | 3.6 | |
-| Hoteles y restaurantes | 2.1 | |
-| Manufactura | 1.4 | |
-| Artes | 1.3 | |
-| Comunicaciones | 1.0 | |
-| Servicios profesionales | 0.8 | |
-| Electricidad y agua | −2.0 | negativo |
-| FISIM | −1.1 | servicios financieros medidos indirectamente |
-| Impuestos netos | 6.4 | |
+| Public administration | 20.1 | |
+| Trade | 10.9 | |
+| Construction | 8.3 | |
+| Education | 7.5 | |
+| Finance | 6.7 | |
+| Agriculture, livestock and fishing | 6.6 | crops 2.1, livestock 2.5, fishing 2.0 |
+| Health | 6.2 | |
+| Real estate | 5.7 | 5.2 is imputed owner-occupied housing |
+| Transport | 3.6 | |
+| Hotels and restaurants | 2.1 | |
+| Manufacturing | 1.4 | |
+| Arts | 1.3 | |
+| Communications | 1.0 | |
+| Professional services | 0.8 | |
+| Electricity and water | −2.0 | negative |
+| FISIM | −1.1 | financial intermediation services indirectly measured |
+| Net taxes | 6.4 | |
 
-**Composición real 2024:**
-- Primario 7.4%.
-- Industria 10.7%.
-- Servicios 74.6%.
-- Impuestos 7.2%.
+**Real composition 2024:**
+- Primary 7.4%.
+- Industry 10.7%.
+- Services 74.6%.
+- Taxes 7.2%.
 
-**Por sector institucional (2024, AUD millones):**
-- Gobierno (no de mercado): 35.8.
-- Sector privado de mercado: 21.6.
-- Hogares informales: 12.8 (≈15% del PIB).
-- Empresas públicas: 8.6.
+**By institutional sector (2024, AUD millions):**
+- Government (non-market): 35.8.
+- Private market sector: 21.6.
+- Informal households: 12.8 (≈15% of GDP).
+- Public enterprises: 8.6.
 
-Gobierno y empresas públicas suman ≈ la mitad del PIB.
+Government and public enterprises together make up ≈ half of GDP.
 
-## 4. Gobierno: ingresos y gastos
+## 4. Government: revenue and spending
 
-**Ejecución 2024 (FMI25, clasificación GFS, AUD millones):**
+**2024 outturn (FMI25, GFS classification, AUD millions):**
 
-| Concepto | AUD M | Detalle |
+| Item | AUD M | Detail |
 |---|---|---|
-| **Ingreso total** | **94.2** | |
-| Licencias de pesca | 38.1 | 44.6% del PIB en la BoP como ingreso primario |
-| Dominio .tv | 11.2 | |
-| Donaciones (grants) | 23.8 | |
-| Impuestos | 14.5 | renta personal 4.4, renta de empresas 3.1, impuesto al consumo (TCT) 4.5, resto aduanas y otros |
-| Otros | ≈ 6.6 | **[EST]**, residuo |
-| **Gasto total** | **101.3** | |
-| Gasto corriente | 95.2 | salarios 31.0, bienes y servicios 34.1, esquema médico 11.7, becas 6.2 |
+| **Total revenue** | **94.2** | |
+| Fishing licences | 38.1 | 44.6% of GDP in the BoP as primary income |
+| .tv domain | 11.2 | |
+| Grants | 23.8 | |
+| Taxes | 14.5 | personal income 4.4, company income 3.1, consumption tax (TCT) 4.5, rest customs and other |
+| Other | ≈ 6.6 | **[EST]**, residual |
+| **Total spending** | **101.3** | |
+| Current spending | 95.2 | wages 31.0, goods and services 34.1, medical scheme 11.7, scholarships 6.2 |
 | Capital | 6.1 | |
 
-**2023 (FMI25):** ingreso 117.3M, del que pesca es 43.8M, .tv 9.1M y donaciones 40.6M.
+**2023 (FMI25):** revenue 117.3M, of which fishing is 43.8M, .tv 9.1M and grants 40.6M.
 
-**Tuvalu Trust Fund (TTF) y Consolidated Investment Fund (CIF):**
-- Mecánica:
-  - El TTF reparte al CIF solo cuando su valor de mercado supera el "valor mantenido".
-  - El FMI registra esos retiros como **financiamiento, no como ingreso**.
-- 2024: **no hubo distribución**, porque en marzo de 2024 el valor de mercado era 236.2M y el valor mantenido 241.2M (PRES25).
-- Tamaño (FMI25, 2024):
-  - TTF ≈ 298% del PIB (≈ AUD 254M).
-  - CIF ≈ 43% del PIB.
-- Ingresos por "intereses, dividendos y rentas" (PRES25): 4.6M en 2022 y 0.3M en 2023.
+**Tuvalu Trust Fund (TTF) and Consolidated Investment Fund (CIF):**
+- Mechanics:
+  - The TTF distributes to the CIF only when its market value exceeds the "maintained value".
+  - The IMF records those withdrawals as **financing, not as revenue**.
+- 2024: **there was no distribution**, because in March 2024 the market value was 236.2M and the maintained value 241.2M (PRES25).
+- Size (FMI25, 2024):
+  - TTF ≈ 298% of GDP (≈ AUD 254M).
+  - CIF ≈ 43% of GDP.
+- Revenue from "interest, dividends and rents" (PRES25): 4.6M in 2022 and 0.3M in 2023.
 
-**Presupuesto 2024-25 (PRES25, AUD):**
-- Ingreso 93.0M:
-  - Pesca 39.0M.
-  - Impuestos 12.7M.
-  - Contratos comerciales (incluye .tv) 10.9M.
-  - Intereses, dividendos y rentas 4.1M.
-  - Otros 1.8M.
-  - Apoyo presupuestario 24.5M.
-- Gasto 97.0M:
-  - Personal (staffing) 37.1M.
-  - Bienes y servicios 19.1M.
-  - Subsidios y donaciones 10.3M.
-  - Becas 6.4M.
-  - Esquema médico 5.0M.
+**2024-25 Budget (PRES25, AUD):**
+- Revenue 93.0M:
+  - Fishing 39.0M.
+  - Taxes 12.7M.
+  - Commercial contracts (includes .tv) 10.9M.
+  - Interest, dividends and rents 4.1M.
+  - Other 1.8M.
+  - Budget support 24.5M.
+- Spending 97.0M:
+  - Staffing 37.1M.
+  - Goods and services 19.1M.
+  - Subsidies and grants 10.3M.
+  - Scholarships 6.4M.
+  - Medical scheme 5.0M.
   - Capital 7.8M.
-- Déficit −3.95M, cubierto con el CIF.
+- Deficit −3.95M, covered by the CIF.
 
-**Otros indicadores fiscales:**
-- Deuda pública: 11.1% del PIB (FMI25, 2024).
-- Reservas: AUD 105.8M (FMI25, 2024).
+**Other fiscal indicators:**
+- Public debt: 11.1% of GDP (FMI25, 2024).
+- Reserves: AUD 105.8M (FMI25, 2024).
 
-## 5. Empleo y salarios
+## 5. Employment and wages
 
-**Fuerza de trabajo (CENSO22, 2022):**
-- Población de 15 años o más: 7,288. El informe también da 7,016 en otra tabla.
-- Fuerza de trabajo **3,136**: ocupados 2,937, desocupados 199.
-- Ocupados pagados **2,847** y no pagados 90.
-- Formalidad: formales 2,362 pagados + 66 no pagados; informales 485 + 24.
-- Participación 43.0%; tasa de ocupación 40.3%.
-- Desempleo 6.3%: Funafuti 3.2%, islas exteriores 12.2%.
+**Labour force (CENSO22, 2022):**
+- Population aged 15 or over: 7,288. The report also gives 7,016 in another table.
+- Labour force **3,136**: employed 2,937, unemployed 199.
+- Paid employed **2,847** and unpaid 90.
+- Formality: formal 2,362 paid + 66 unpaid; informal 485 + 24.
+- Participation 43.0%; employment rate 40.3%.
+- Unemployment 6.3%: Funafuti 3.2%, outer islands 12.2%.
 
-**Rama de actividad (CENSO22, % de los residentes de 15 años o más):**
-- Administración pública 10.6%.
-- Manufactura 4.2%.
-- Educación 3.4%.
-- Comercio 3.2%.
-- Construcción 2.9%.
-- Servicios administrativos 2.4%.
-- Agricultura y pesca 2.3%.
-- Finanzas 2.3%.
-- Salud 1.8%.
-- Transporte 1.6%.
+**Industry (CENSO22, % of residents aged 15 or over):**
+- Public administration 10.6%.
+- Manufacturing 4.2%.
+- Education 3.4%.
+- Trade 3.2%.
+- Construction 2.9%.
+- Administrative services 2.4%.
+- Agriculture and fishing 2.3%.
+- Finance 2.3%.
+- Health 1.8%.
+- Transport 1.6%.
 
-**Actividad principal, 15 años o más:**
-- HIES22: tareas del hogar 48%, empleo 35%.
-- HIES16: empleado público 22.4%, empleado privado 9.3%, subsistencia 12.1%.
-- HIES16: el 66% de los hogares tiene un asalariado público y el 20% uno privado.
+**Main activity, aged 15 or over:**
+- HIES22: household duties 48%, employment 35%.
+- HIES16: public employee 22.4%, private employee 9.3%, subsistence 12.1%.
+- HIES16: 66% of households have a public employee and 20% a private one.
 
-**Empleo público (NOM26):**
-- Puestos de planta en 2025-26: **1,360**, de los que 1,017 están ocupados y 343 vacantes.
-- Además hay **388 casuales** y **62 de proyecto**, lo que da ≈ **1,467** personas.
-- Evolución de puestos: 1,110 en 2019 y un máximo de 1,412 en 2024-25.
-- Costo de personal: 33.9M (2025-26) frente a 35.9M estimado para 2024-25.
-- El FMI25 da salarios de 31.0M para 2024.
+**Public employment (NOM26):**
+- Established positions in 2025-26: **1,360**, of which 1,017 are filled and 343 vacant.
+- There are also **388 casual** and **62 project** staff, which gives ≈ **1,467** people.
+- Change in positions: 1,110 in 2019 and a peak of 1,412 in 2024-25.
+- Staff cost: 33.9M (2025-26) against an estimated 35.9M for 2024-25.
+- FMI25 gives wages of 31.0M for 2024.
 
-**Empleo privado:**
-- ≈ **1,380** **[EST]**, calculado como 2,847 pagados (censo) − 1,467 públicos. Incluye las empresas públicas.
+**Private employment:**
+- ≈ **1,380** **[EST]**, calculated as 2,847 paid (census) − 1,467 public. Includes public enterprises.
 
-**Salarios:**
-- Público medio: ≈ **AUD 25,300/año** **[EST]**, de 37.1M (partida de personal del PRES25) / 1,467. Con los 31.0M del FMI daría ≈ 21,100.
-- El NOM26 no publica escala salarial.
-- Privado medio: **[NO ENCONTRADO]**.
-  - El HIES22 registra solo 28.0M de salarios en efectivo para todos los empleos, menos que la planilla pública, así que subcaptura.
-  - Del mismo HIES22: empleos en el exterior 0.84M; ganancia de negocios propios 2.0M.
+**Wages:**
+- Public mean: ≈ **AUD 25,300/year** **[EST]**, from 37.1M (staffing item in PRES25) / 1,467. With the IMF's 31.0M it would be ≈ 21,100.
+- NOM26 does not publish a pay scale.
+- Private mean: **[NOT FOUND]**.
+  - HIES22 records only 28.0M of cash wages for all jobs, less than the public payroll, so it under-captures.
+  - Also from HIES22: jobs abroad 0.84M; profit from own businesses 2.0M.
 
-## 6. Distribución del ingreso (HIES)
+## 6. Income distribution (HIES)
 
 **HIES22 (2022):**
-- Ingreso total de hogares: AUD 49.52M/año.
-- Por hogar:
-  - Media **27,526** (urbano 34,533, rural 19,142).
-  - Mediana 22,176.
-- Composición del ingreso medio por hogar:
-  - Empleo 20,189.
-  - Renta imputada 4,965.
-  - Regalos y remesas 2,009.
-  - Propiedad 643.
-  - Transferencias 550.
-  - Gasto intermedio −829.
+- Total household income: AUD 49.52M/year.
+- Per household:
+  - Mean **27,526** (urban 34,533, rural 19,142).
+  - Median 22,176.
+- Composition of mean household income:
+  - Employment 20,189.
+  - Imputed rent 4,965.
+  - Gifts and remittances 2,009.
+  - Property 643.
+  - Transfers 550.
+  - Intermediate expenditure −829.
 
-**Gini HIES22:**
-- Ingreso **0.39**, con intervalo [0.36–0.42]; urbano 0.38 y rural 0.38.
-- Gasto 0.34, con intervalo [0.31–0.36].
+**HIES22 Gini:**
+- Income **0.39**, with interval [0.36–0.42]; urban 0.38 and rural 0.38.
+- Expenditure 0.34, with interval [0.31–0.36].
 
-**Curva de Lorenz del ingreso (HIES22):**
-- El 20% más pobre recibe 6%.
-- El 50% más pobre recibe 24%.
-- El 80% más pobre recibe 56%, así que el 20% más rico recibe 44%.
+**Income Lorenz curve (HIES22):**
+- The poorest 20% receive 6%.
+- The poorest 50% receive 24%.
+- The poorest 80% receive 56%, so the richest 20% receive 44%.
 
-En gasto, los mismos cortes dan 9%, 28% y 59%.
+For expenditure, the same cut-offs give 9%, 28% and 59%.
 
-**Deciles de ingreso [EST]:** se ajustó una Lorenz lognormal (σ = 0.725), que reproduce el Gini de 0.392 y los tres puntos anteriores.
+**Income deciles [EST]:** a lognormal Lorenz curve (σ = 0.725) was fitted, which reproduces the Gini of 0.392 and the three points above.
 
-| Decil | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| Decile | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Participación en el ingreso total | 2.2% | 3.6% | 4.7% | 5.8% | 7.0% | 8.4% | 10.2% | 12.6% | 16.5% | 28.9% |
-| Ingreso medio por hogar (AUD) | 6,165 | 9,965 | 12,981 | 16,018 | 19,344 | 23,221 | 28,054 | 34,659 | 45,325 | 79,527 |
+| Share of total income | 2.2% | 3.6% | 4.7% | 5.8% | 7.0% | 8.4% | 10.2% | 12.6% | 16.5% | 28.9% |
+| Mean household income (AUD) | 6,165 | 9,965 | 12,981 | 16,018 | 19,344 | 23,221 | 28,054 | 34,659 | 45,325 | 79,527 |
 
-El HIES22 no publica una tabla de deciles de ingreso.
+HIES22 does not publish a table of income deciles.
 
-**Quintiles de gasto per cápita (HIES22):** sumas de gasto de 6.08M, 9.01M, 9.96M, 12.79M y 15.01M AUD, es decir 11.5% / 17.1% / 18.8% / 24.2% / 28.4%.
+**Per capita expenditure quintiles (HIES22):** expenditure totals of 6.08M, 9.01M, 9.96M, 12.79M and 15.01M AUD, i.e. 11.5% / 17.1% / 18.8% / 24.2% / 28.4%.
 
 **HIES16 (2015/16):**
-- Gini del ingreso 0.43 (urbano 0.44, rural 0.38).
-- Quintiles de ingreso per cápita: 770 / 1,570 / 2,390 / 3,680 / 6,985 AUD, o sea 5.0 / 10.2 / 15.5 / 23.9 / 45.4% del total.
-- Ingreso medio por hogar 16,080.
-- El Banco Mundial considera estos datos poco fiables para medir pobreza.
+- Income Gini 0.43 (urban 0.44, rural 0.38).
+- Per capita income quintiles: 770 / 1,570 / 2,390 / 3,680 / 6,985 AUD, i.e. 5.0 / 10.2 / 15.5 / 23.9 / 45.4% of the total.
+- Mean household income 16,080.
+- The World Bank considers these data unreliable for measuring poverty.
 
-**Pobreza (BMPOB, HIES 2010):**
-- Pobreza de necesidades básicas: 26.3% (Funafuti 27.5%, islas exteriores 24.8%).
-- Líneas internacionales: 3.6% bajo USD 2.15/día y 56.6% bajo USD 6.85/día.
+**Poverty (BMPOB, HIES 2010):**
+- Basic needs poverty: 26.3% (Funafuti 27.5%, outer islands 24.8%).
+- International lines: 3.6% below USD 2.15/day and 56.6% below USD 6.85/day.
 - Gini 39.1.
-- Pobreza oficial con el HIES22: **[NO ENCONTRADO]**; el informe HIES22 no la publica.
+- Official poverty with HIES22: **[NOT FOUND]**; the HIES22 report does not publish it.
 
-## 7. Gasto de los hogares
+## 7. Household expenditure
 
 **HIES22 (2022):**
-- Gasto total **AUD 52.86M/año**.
-- Por hogar: media 29,383 (urbano 34,095, rural 23,745); mediana 24,428.
-- Por origen:
+- Total expenditure **AUD 52.86M/year**.
+- Per household: mean 29,383 (urban 34,095, rural 23,745); median 24,428.
+- By origin:
 
-| Origen | AUD M | % |
+| Origin | AUD M | % |
 |---|---|---|
-| Efectivo | 39.30 | 74% |
-| Renta imputada | 8.93 | 17% |
-| Regalos | 3.17 | 6% |
-| Autoproducción | 1.45 | 3% |
+| Cash | 39.30 | 74% |
+| Imputed rent | 8.93 | 17% |
+| Gifts | 3.17 | 6% |
+| Own production | 1.45 | 3% |
 
-**Gasto por categoría COICOP (HIES22, Tabla 12):**
+**Expenditure by COICOP category (HIES22, Table 12):**
 
-| Categoría | AUD | % |
+| Category | AUD | % |
 |---|---|---|
-| Alimentos | 18,224,647 | 34.5% |
-| Vivienda y servicios básicos | 13,595,658 | 25.7% |
-| Restaurantes y hoteles | 3,655,358 | 6.9% |
-| Muebles y equipamiento | 3,401,476 | 6.4% |
-| Alcohol, tabaco y kava | 2,746,598 | 5.2% |
-| Comunicaciones | 2,466,271 | 4.7% |
-| Transporte | 2,430,197 | 4.6% |
-| Recreación | 1,978,520 | 3.7% |
-| Misceláneos | 1,859,821 | 3.5% |
-| Vestuario | 1,707,870 | 3.2% |
-| Transferencias | 653,541 | 1.2% |
-| Educación | 128,170 | 0.2% |
-| Salud | 11,932 | 0.02% |
+| Food | 18,224,647 | 34.5% |
+| Housing and utilities | 13,595,658 | 25.7% |
+| Restaurants and hotels | 3,655,358 | 6.9% |
+| Furnishings and equipment | 3,401,476 | 6.4% |
+| Alcohol, tobacco and kava | 2,746,598 | 5.2% |
+| Communications | 2,466,271 | 4.7% |
+| Transport | 2,430,197 | 4.6% |
+| Recreation | 1,978,520 | 3.7% |
+| Miscellaneous | 1,859,821 | 3.5% |
+| Clothing | 1,707,870 | 3.2% |
+| Transfers | 653,541 | 1.2% |
+| Education | 128,170 | 0.2% |
+| Health | 11,932 | 0.02% |
 
-Detalle de dos categorías:
-- **Vivienda:**
-  - Renta imputada 8.93M.
-  - Arriendo pagado 1.61M.
-  - Electricidad 1.91M.
+Detail of two categories:
+- **Housing:**
+  - Imputed rent 8.93M.
+  - Rent paid 1.61M.
+  - Electricity 1.91M.
   - Gas 1.02M.
-- **Transporte:**
-  - Combustible de vehículos 0.81M.
-  - Motos 0.77M.
-  - Autos 0.33M.
-  - Avión 0.13M.
-  - Barco 0.08M.
+- **Transport:**
+  - Vehicle fuel 0.81M.
+  - Motorcycles 0.77M.
+  - Cars 0.33M.
+  - Air 0.13M.
+  - Boat 0.08M.
 
-Salud y educación son casi gratuitas para los hogares porque el Estado las cubre (esquema médico, becas).
+Health and education are almost free for households because the State covers them (medical scheme, scholarships).
 
-**HIES16:** alimentos 39.4%, vivienda 26.4%, transporte 7.4%, alcohol 5.8%, comunicaciones 2.1%. El 29% de los alimentos era autoproducido, y el 49% en zonas rurales.
+**HIES16:** food 39.4%, housing 26.4%, transport 7.4%, alcohol 5.8%, communications 2.1%. 29% of food was own-produced, and 49% in rural areas.
 
-**Fracción importada del consumo:** **[NO ENCONTRADO]** como dato publicado.
-- **[EST]** ≈ **0.55** del gasto total de hogares. Supone que ~75% del gasto monetario es en bienes importados (alimentos procesados, arroz, combustible, bienes durables) y excluye la renta imputada y la autoproducción.
-- Referencia: importaciones de bienes 2024 ≈ AUD 52.8M (61.8% del PIB) y de servicios 66.2% del PIB (FMI25).
+**Imported fraction of consumption:** **[NOT FOUND]** as a published figure.
+- **[EST]** ≈ **0.55** of total household expenditure. It assumes that ~75% of cash spending is on imported goods (processed food, rice, fuel, durable goods) and excludes imputed rent and own production.
+- Reference: goods imports 2024 ≈ AUD 52.8M (61.8% of GDP) and services imports 66.2% of GDP (FMI25).
 
-## 8. Remesas
+## 8. Remittances
 
-**Balanza de pagos 2024 (FMI25):**
-- Remesas privadas: **0.9% del PIB** (≈ **AUD 0.77M** [EST, convertido con el PIB24]).
-- Compensación de empleados en el exterior (marinos y temporeros): 4.8% del PIB (≈ AUD 4.1M), que se registra como ingreso primario.
-- Transferencias oficiales (ingreso secundario): 38.1% del PIB.
+**Balance of payments 2024 (FMI25):**
+- Private remittances: **0.9% of GDP** (≈ **AUD 0.77M** [EST, converted with PIB24]).
+- Compensation of employees abroad (seafarers and seasonal workers): 4.8% of GDP (≈ AUD 4.1M), recorded as primary income.
+- Official transfers (secondary income): 38.1% of GDP.
 
-**Remesas en efectivo según HIES22 (2022):**
-- Recibidas del exterior: AUD 367,498.
-- De otra isla: 66,608.
-- De la misma isla: 7,259.
-- Las reciben el **19%** de los hogares. De ellas, el 47% viene de Nueva Zelanda y el 31% de Funafuti.
+**Cash remittances according to HIES22 (2022):**
+- Received from abroad: AUD 367,498.
+- From another island: 66,608.
+- From the same island: 7,259.
+- They are received by **19%** of households. Of these, 47% come from New Zealand and 31% from Funafuti.
 
-**HIES16:** el 29% de los hogares recibía remesas, en promedio 910 AUD, con un total de 0.50M.
+**HIES16:** 29% of households received remittances, 910 AUD on average, with a total of 0.50M.
 
-## 9. Comercio exterior
+## 9. Foreign trade
 
-**Balanza de pagos 2024 (FMI25, % del PIB):**
+**Balance of payments 2024 (FMI25, % of GDP):**
 
-| Partida | Exportaciones | Importaciones |
+| Item | Exports | Imports |
 |---|---|---|
-| Bienes | 0.6 | **61.8** (≈ AUD 52.8M) |
-| Servicios | 20.4 | 66.2 |
+| Goods | 0.6 | **61.8** (≈ AUD 52.8M) |
+| Services | 20.4 | 66.2 |
 
-Ingreso primario:
-- Pesca: 44.6.
-- Inversión: 17.3.
-- Compensación de empleados: 4.8.
+Primary income:
+- Fishing: 44.6.
+- Investment: 17.3.
+- Compensation of employees: 4.8.
 
-Saldo en cuenta corriente: +7.3.
+Current account balance: +7.3.
 
-Las exportaciones de bienes son mínimas. Las divisas entran por licencias de pesca, .tv, donaciones y los fondos fiduciarios.
+Goods exports are minimal. Foreign currency comes in through fishing licences, .tv, grants and the trust funds.
 
-## 10. Empresas
+## 10. Firms
 
-**Empresas públicas (FRR25, 2025): 8.**
-- Financieras (2):
+**Public enterprises (FRR25, 2025): 8.**
+- Financial (2):
   - National Bank of Tuvalu (NBT).
   - Development Bank of Tuvalu (DBT).
-- No financieras (6):
+- Non-financial (6):
   - Tuvalu Post Ltd (TPL).
   - Tuvalu Broadcasting Corp. (TVBC).
   - Tuvalu Maritime Training Institute (TMTI).
   - National Fishing Corp. (NAFICOT).
   - Tuvalu Electricity Corp. (TEC).
   - Tuvalu Telecom Corp. (TTC).
-- TEC y TTC pasaron de "public enterprises" a SOEs bajo un régimen distinto.
-- Valor agregado de las empresas públicas: AUD 8.6M en 2024 (PIB24).
+- TEC and TTC moved from "public enterprises" to SOEs under a different regime.
+- Value added of public enterprises: AUD 8.6M in 2024 (PIB24).
 
-**Datos faltantes:**
-- Número de empresas registradas: **[NO ENCONTRADO]**. No hay registro público con conteos.
-- Cooperativas (*fusi*, las cooperativas de tienda o copra de cada isla): **[NO ENCONTRADO]** el número ni sus ventas. Típicamente hay una por isla, pero no está verificado.
+**Missing data:**
+- Number of registered companies: **[NOT FOUND]**. There is no public registry with counts.
+- Cooperatives (*fusi*, each island's store or copra cooperatives): **[NOT FOUND]**, neither their number nor their sales. There is typically one per island, but this is not verified.
 
-**Indicadores del sector privado:**
-- Sector privado de mercado: AUD 21.6M de valor agregado en 2024 (PIB24).
-- Ganancia de negocios de hogares: 2.0M/año (HIES22).
+**Private sector indicators:**
+- Private market sector: AUD 21.6M of value added in 2024 (PIB24).
+- Profit of household businesses: 2.0M/year (HIES22).
 
-## 11. Producción de subsistencia
+## 11. Subsistence production
 
 **HIES22 (2022):**
-- La autoproducción es el **3% del consumo** y el **5% del ingreso** de los hogares.
-- El 78% de los hogares hace alguna actividad primaria: ganado 75%, pesca 17%, agricultura 16%.
-- Ingreso por actividad primaria (AUD/año):
+- Own production is **3% of consumption** and **5% of income** of households.
+- 78% of households do some primary activity: livestock 75%, fishing 17%, agriculture 16%.
+- Income from primary activity (AUD/year):
 
-| Actividad | AUD |
+| Activity | AUD |
 |---|---|
-| Cultivos de subsistencia | 766,274 |
-| Ganado de subsistencia | 225,530 |
-| Pesca de subsistencia | 325,289 |
-| Pesca vendida | 942,446 |
-| Artesanía vendida | 737,748 |
+| Subsistence crops | 766,274 |
+| Subsistence livestock | 225,530 |
+| Subsistence fishing | 325,289 |
+| Fish sold | 942,446 |
+| Handicrafts sold | 737,748 |
 
 **CENSO22:**
-- El 19% de los hogares cosechó cultivos.
-- El 16.2% cosechó pulaka (taro de pantano) en los últimos 30 días; en islas exteriores, el 33.8%.
-- Cerdos: 11,341, en el 71.8% de los hogares.
-- Gallinas: 13,986, en el 33.6% de los hogares.
+- 19% of households harvested crops.
+- 16.2% harvested pulaka (swamp taro) in the last 30 days; on the outer islands, 33.8%.
+- Pigs: 11,341, in 71.8% of households.
+- Chickens: 13,986, in 33.6% of households.
 
-**Otros indicadores:**
-- Sector informal de hogares en el PIB 2024: AUD 12.8M (≈15%). Agricultura, ganadería y pesca: 6.6M (PIB24).
-- HIES16: el 89.6% de los hogares hacía actividades primarias, y la subsistencia era el 9.8% del gasto.
+**Other indicators:**
+- Informal household sector in GDP 2024: AUD 12.8M (≈15%). Agriculture, livestock and fishing: 6.6M (PIB24).
+- HIES16: 89.6% of households did primary activities, and subsistence was 9.8% of expenditure.
 
-## Huecos y advertencias
+## Gaps and caveats
 
-**Datos que faltan:**
-- Salario privado medio.
-- Número de empresas registradas y de cooperativas *fusi*.
-- Pobreza oficial con el HIES 2022.
-- Fracción importada del consumo; queda como **[EST]**.
-- Datos del Pacific Data Hub (403) y series WDI en USD; el PIB en USD es **[EST]**.
+**Missing data:**
+- Mean private wage.
+- Number of registered companies and of *fusi* cooperatives.
+- Official poverty with HIES 2022.
+- Imported fraction of consumption; remains **[EST]**.
+- Pacific Data Hub data (403) and WDI series in USD; GDP in USD is **[EST]**.
 
-**Inconsistencias entre fuentes:**
-- Población: censo 10,632, HIES 10,941 de jure, FMI 9,853 para 2024.
-- Remesas: 0.77M según la BoP y 0.44M según el HIES.
+**Inconsistencies between sources:**
+- Population: census 10,632, HIES 10,941 de jure, IMF 9,853 for 2024.
+- Remittances: 0.77M according to the BoP and 0.44M according to the HIES.
 
-**Diferencias de período:**
-- Año fiscal: el presupuesto va de julio a junio desde 2024-25. Las cifras del FMI son por año calendario 2024.
-- Calibrar contra el PIB 2024 con el HIES 2022 implica una diferencia de 2 años; el PIB nominal creció ~9.5% entre 2022 y 2024.
+**Period differences:**
+- Fiscal year: the budget runs from July to June since 2024-25. The IMF figures are by calendar year 2024.
+- Calibrating against GDP 2024 with HIES 2022 implies a 2-year difference; nominal GDP grew ~9.5% between 2022 and 2024.

@@ -1,6 +1,6 @@
-"""Resumen de runs/crec_saliencia: cada variante contra `none` (misma semilla y mpi; none no depende de ε_real).
+"""Summary of runs/crec_saliencia: each variant against `none` (same seed and mpi; none does not depend on ε_real).
 
-Uso: python analysis/saliencia.py runs/crec_saliencia  -> <run>/resumen.csv + stdout
+Usage: python analysis/saliencia.py runs/crec_saliencia  -> <run>/resumen.csv + stdout
 """
 import json, sys
 from pathlib import Path
@@ -22,6 +22,6 @@ j = j[j.regime != "none"]
 j.to_csv(run / "resumen.csv", index=False)
 agg = j.groupby(["regime", "er", "sal", "salt", "half", "earned", "mpi", "sal_shift", "sal_wage"]).agg(
     n=("seed", "size"), d_gdp=("d_gdp", "mean"), d_gini=("d_gini", "mean"), decl=("declared", "mean")).reset_index()
-agg["gdp_per_gini"] = agg.d_gdp / (-100 * agg.d_gini)  # % PIB por punto de Gini
+agg["gdp_per_gini"] = agg.d_gdp / (-100 * agg.d_gini)  # % of GDP per Gini point
 pd.set_option("display.width", 250); pd.set_option("display.max_rows", 500)
 print(agg.round(3).to_string(index=False))
