@@ -1,0 +1,155 @@
+# v4_recip_sens: sensibilidad de la reciprocidad (θ = 0,5, a* de la red, f_min = 0): sin respuesta y respuesta alta
+# (β = 1), vida media de 3 y 12 meses (la central, 6, está en v4_recip), y cuentas sin ingreso propio penalizadas
+# (recip_noinc = 1).
+name = "crec_v4_recip_sens"
+seed = 7
+years = 20
+
+[pop]
+scale = 0.02
+households = 31137           # Censo 2021, hogares privados (HIES 2023: 32,040)
+household_size_mean = 6.6    # Censo 2021 (HIES 2023: 6.5)
+adults_share = 0.614         # Censo 2021: 126,302 de 15+ / 205,557
+
+[ext]
+fishing = 1_000_000          # [EST] licencias de pesca: menores en Samoa, no se desglosan en el FMI
+dottv = 619_000_000          # TURISMO mapeado aquí: ingresos por turismo FY23/24 USD 224.4M × 2.76 (FMI CR 25/32, Tabla 2). Solo etiqueta, entra al gobierno.
+trust_fund = 0               # Samoa no tiene fondo fiduciario con reparto al presupuesto
+grants = 181_000_000         # FMI CR 25/32 Tabla 3a, donaciones FY23/24
+remittances = 310_800_000    # HIES 2023: remesas en efectivo 172.1M + regalos recibidos 138.7M (BoP/CBS: 696.6M a hogares; ver DATOS.md §8)
+remittance_household_share = 0.89  # HIES 2023 Tabla 51: 28,848 de 32,040 hogares
+
+[gov]
+employees = 8000             # [EST] SNPF jun-2024: administración pública 26.4% de 26,116 = 6,895 + ~1,100 docentes/salud públicos clasificados en otras ramas
+wage_mean = 33_500           # [EST] remuneraciones 295M (FMI) / 1.10 (aporte patronal SNPF 10%) / 8,000
+wage_sigma = 0.6             # [EST] ajuste smoke; escala salarial pública amplia (SNPF: 2.6k a 17k por trimestre según rama)
+transfers = 35_000_000       # FMI: prestaciones sociales FY23/24 (pensión de adultos mayores)
+purchases = 150_000_000      # [EST] parte local de bienes y servicios 208M + inversión 8M (FMI)
+
+[hh]
+wage_dist = 0.0
+consume_rate = 0.8           # [EST] HIES 2023: consumo monetario ~1,380M / ingreso monetario 1,655M ≈ 0.83
+purchases_per_adult_day = 0.6
+subsistence_per_capita = 458 # HIES 2023: producción propia consumida 95.8M / 209,184 personas
+imputed_rent_per_capita = 836 # HIES 2023: renta imputada 174.8M / 209,184 personas
+owner_pool = 0.02            # [EST] ajustado en el smoke (0.06 daba Gini 0.40). Censo 2021: empleadores 540 + cuenta propia 3,070 = 2.9% de 15+; HIES 2023 con negocio 6.1%
+
+# Empleo privado ~27,000 [EST]: SNPF formal 26,116 − 8,000 públicos + ~9,000 asalariados informales (HIES 2023: 35,307 empleados).
+# spend_share desde HIES 2023 Tabla 9 (consumo 1,473M sin renta imputada), reasignado a rubros [EST].
+# wage_mean por rubro: [EST] salario formal medio SNPF 25,771 por rangos de industria, ×1.4 para cuadrar con el HIES 2023
+#   (remuneración de asalariados 1,192.9M vs planilla SNPF 669.1M: incluye informales y pagos en especie).
+# margin: [EST] ×1.5 sobre la primera conjetura, para que la utilidad de dueños reproduzca el Gini HIES (ajuste smoke).
+# wage_sigma = 1.0 por rubro: [EST] mezcla de asalariados formales e informales dentro de cada rubro (ajuste smoke; 0.4 daba Gini 0.40).
+[[kinds]]
+kind = "comercio"            # alimentos, alcohol, ropa, muebles, combustible y vehículos (faleoloa de aldea + supermercados de Apia)
+count = 2000                 # [EST] no hay conteo público del registro de empresas
+employees = 6000             # SNPF: comercio 16% (≈4,180 formales) + informales [EST]
+wage_mean = 22_400
+spend_share = 0.48
+gov_share = 0.15
+margin = 0.18
+import_share = 0.7           # [EST] importaciones de bienes 41% del PIB
+wage_sigma = 1.0
+popularity_sigma = 1.4
+
+[[kinds]]
+kind = "turismo_hoteles"     # alojamiento y restaurantes; el gasto de turistas (619M) NO entra como venta: ver DATOS.md §9
+count = 250                  # [EST]
+employees = 2500             # SNPF: alojamiento 5.3% (≈1,385) + restaurantes [EST]
+wage_mean = 23_800
+spend_share = 0.15           # HIES 2023: restaurantes y hoteles 234.7M (incluye catering de ceremonias)
+gov_share = 0.1
+margin = 0.22
+import_share = 0.4
+wage_sigma = 1.0
+popularity_sigma = 1.4
+
+[[kinds]]
+kind = "servicios"           # servicios personales, telecom privadas, finanzas, colegios privados/de misión, salud privada
+count = 600
+employees = 6000             # SNPF: otros servicios 11.2% + personales 5.4% + educación/finanzas privadas [EST]
+wage_mean = 21_000
+spend_share = 0.10
+gov_share = 0.15
+margin = 0.30
+import_share = 0.25
+wage_sigma = 1.0
+
+[[kinds]]
+kind = "construccion"
+count = 150
+employees = 2000
+wage_mean = 28_000
+spend_share = 0.02
+gov_share = 0.3
+margin = 0.22
+import_share = 0.5
+wage_sigma = 1.0
+
+[[kinds]]
+kind = "transporte"          # buses, taxis, ferris privados, fletes
+count = 400
+employees = 2000             # SNPF: transporte 6.5% (≈1,700) + informales [EST]
+wage_mean = 25_200
+spend_share = 0.08
+gov_share = 0.05
+margin = 0.22
+import_share = 0.5
+wage_sigma = 1.0
+
+[[kinds]]
+kind = "agricultura_pesca"   # ventas de cultivos, pescado y artesanía (mercado de Fugalei, Salelologa)
+count = 1500                 # [EST]
+employees = 2500
+wage_mean = 11_200
+spend_share = 0.09           # [EST] ~25% del gasto en alimentos es producto fresco local
+gov_share = 0.0
+margin = 0.60
+import_share = 0.1
+wage_sigma = 1.0
+
+[[kinds]]
+kind = "manufactura"         # alimentos y bebidas (cervecería, panaderías), madera, imprenta
+count = 100
+employees = 1500
+wage_mean = 28_000
+spend_share = 0.02
+gov_share = 0.05
+margin = 0.22
+import_share = 0.5
+wage_sigma = 1.0
+
+[[kinds]]
+kind = "empresas_publicas"   # 27 public bodies (MPE): 15 de comercio (EPC, SWA, SPA, SAA, SSC, PAL, DBS, SHC, SLC, ...), 2 mutuales (SNPF, SLAC), 10 de beneficio público
+count = 27
+public = true
+employees = 3000             # [EST]
+wage_mean = 42_000           # [EST]
+spend_share = 0.06           # HIES 2023: vivienda/servicios básicos sin renta imputada 86.7M (electricidad, agua)
+gov_share = 0.2
+margin = 0.15
+import_share = 0.4
+wage_sigma = 1.0
+
+[dl]
+dust_min = 100_000
+ext_margin = 0.15
+
+[growth]
+cascade_tol = 1e-5
+
+[sweep]
+regimes = ["none", "dl:0.001:0.001:0:0.5:1", "dl:0.001:0.001:0.5:0.5:1"]
+eps_shift = [0.5]
+eta = [0.0]
+micro = [0.3]
+mpi = [0.15]
+eps_real = [0.2]
+salience = [0.5]
+recip = [1.0]
+recip_ref = [0.0]
+recip_fmin = [0.0]
+recip_resp = [0.0, 1.0]
+recip_half = [3.0, 12.0]
+recip_noinc = [0.0, 1.0]
+seeds = [7, 11, 13]

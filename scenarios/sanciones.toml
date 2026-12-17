@@ -1,0 +1,30 @@
+name = "sanciones"
+seed = 17
+runs = 100
+epochs = 26
+sigma0 = 0.5
+n_active = 2
+gamma = 0.5
+q = [0.0001, 0.001, 0.01, 0.1]
+evade = [0.01, 0.1, 0.5, 1.0]
+count = ["prueba", "epoca", "epoca_hist"]
+errors = [0.0001, 0.001]
+holdings = [0.0, 0.5, 1.0]
+
+[[sellers]]
+kind = "super"
+sales = 8400
+ticket = 30.0
+margin = 0.03
+
+[[sellers]]
+kind = "almacen"
+sales = 500
+ticket = 20.0
+margin = 0.10
+
+[[sellers]]
+kind = "freelance"
+sales = 4
+ticket = 800.0
+margin = 0.6

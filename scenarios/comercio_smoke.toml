@@ -1,0 +1,29 @@
+name = "comercio_smoke"
+seed = 7
+days = 10
+sample_every = 5
+people = 2000
+income_min = 8000.0
+income_alpha = 1.5
+p2p_per_person_day = 0.05
+p2p_ticket = 50.0
+p2p_local_k = 5
+
+[[hubs]]
+kind = "super"
+count = 1
+sales_per_day = 300
+ticket = 30.0
+reach = 0.6
+
+[[hubs]]
+kind = "bencina"
+count = 2
+sales_per_day = 100
+ticket = 40.0
+reach = 0.25
+
+[sweep]
+per_relation = [false, true]
+x_min = [0.001]
+dust_min = [0]

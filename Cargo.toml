@@ -1,0 +1,7 @@
+[workspace]
+resolver = "3"
+members = ["crates/dl-core", "crates/dl-sim"]
+
+# The tests run whole simulations: without optimisation they take minutes instead of seconds.
+[profile.dev]
+opt-level = 3

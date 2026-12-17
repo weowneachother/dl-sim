@@ -1,0 +1,10 @@
+name = "reputacion"
+seed = 11
+n = 3000
+ba_m = 3
+p2p_per_node = 5
+x_min = 0.01
+dust_min = 10000
+sybils = [0, 10, 100, 1000, 3000]
+donors = [1, 10, 100]
+cost_n = [1000, 10000, 100000, 1000000]

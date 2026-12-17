@@ -1,0 +1,34 @@
+name = "utilidad_p20"
+seed = 7
+days = 365
+sample_every = 30
+people = 5000
+income_min = 8000.0
+income_alpha = 1.5
+p2p_per_person_day = 0.05
+p2p_ticket = 50.0
+p2p_local_k = 5
+people_margin = 0.2
+x_basis = ["income", "zero"]
+
+[[hubs]]
+kind = "super"
+count = 2
+sales_per_day = 600
+ticket = 30.0
+reach = 0.6
+margin = 0.03
+
+[[hubs]]
+kind = "bencina"
+count = 4
+sales_per_day = 200
+ticket = 40.0
+reach = 0.25
+margin = 0.05
+
+[sweep]
+per_relation = [true]
+x_min = [0.0001, 0.001, 0.01]
+dust_min = [10000]
+reserve = [0.0]

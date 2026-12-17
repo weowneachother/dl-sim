@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A society that owns each other: Tuvalu, simulated twice</title>
+<meta name="description" content="Two years of Tuvalu's economy run through the DL simulator, with and without DL: purchases that leave ownership behind, profit flowing through the ownership graph, and what happens to inequality.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f3efe4; --ink:#1d1c19; --soft:#6b665b; --rule:#cfc7b3; --rule2:#e2dccd;
+  --red:#a8321e; --hl:#ebe3cc; --slate:#3f5a6b;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--paper:#171612;--ink:#e9e4d6;--soft:#9a9384;--rule:#3a372f;--rule2:#26241e;--red:#e06a50;--hl:#25231c;--slate:#86a7ba}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:20px/1.55 Newsreader,Georgia,serif;font-optical-sizing:auto}
+::selection{background:var(--red);color:var(--paper)}
+a{color:inherit;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{color:var(--red)}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.page{max-width:1360px;margin:0 auto;padding:0 20px}
+.narrow{max-width:1120px;margin:0 auto}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.mast{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 0 14px;border-bottom:2px solid var(--ink);font:500 12px/1.4 'IBM Plex Mono',monospace;letter-spacing:.02em}
+.mast nav a{text-decoration:none;margin-left:18px}
+.mast nav a:first-child{margin-left:0}
+
+/* opening */
+.open{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;padding:52px 0 40px;border-bottom:1px solid var(--rule)}
+h1{font-weight:400;font-size:clamp(40px,5.6vw,72px);line-height:1;letter-spacing:-.025em;margin:0 0 22px}
+h1 i{color:var(--red)}
+.open p{margin:0 0 14px;max-width:32em}
+.open .dek{font-size:23px;line-height:1.45}
+.open .byline{font:12px/1.6 'IBM Plex Mono',monospace;color:var(--soft);margin-top:18px}
+.open aside{font-size:16px;line-height:1.5;color:var(--soft);align-self:end}
+.open aside p{padding-left:12px;border-left:2px solid var(--rule);margin:0 0 14px}
+@media (max-width:900px){.open{grid-template-columns:1fr;gap:20px;padding-top:32px}}
+
+/* figure */
+.fig{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0 32px;padding:22px 0 8px}
+@media (max-width:1100px){.fig{grid-template-columns:1fr}}
+.controls{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline;font:13px/1.4 'IBM Plex Mono',monospace;padding:0 0 12px;border-bottom:1px solid var(--rule)}
+.ctl{display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap}
+.ctl > span{color:var(--soft)}
+.opt{font:inherit;background:none;border:0;padding:3px 0;color:var(--soft);cursor:pointer;border-bottom:1.5px solid transparent}
+.opt:hover{color:var(--ink)}
+.opt[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--red)}
+.opt[disabled]{opacity:.35;cursor:default}
+.play{font:500 13px 'IBM Plex Mono',monospace;background:var(--ink);color:var(--paper);border:0;padding:5px 12px 5px 10px;cursor:pointer;min-width:78px;text-align:left}
+.play:hover{background:var(--red)}
+
+.stage{position:relative;margin-top:14px}
+.stage canvas{display:block;width:100%;touch-action:manipulation;cursor:default}
+.tip{position:absolute;pointer-events:none;background:var(--paper);border:1px solid var(--ink);padding:7px 10px;font:12px/1.45 'IBM Plex Mono',monospace;max-width:260px;z-index:3;display:none;box-shadow:3px 3px 0 var(--rule)}
+.tip b{font-weight:500}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:13px 'IBM Plex Mono',monospace;color:var(--soft)}
+.zoomout{position:absolute;right:0;top:0;font:12px 'IBM Plex Mono',monospace;background:var(--paper);border:1px solid var(--ink);padding:5px 9px;cursor:pointer;display:none;color:var(--ink)}
+.zoomout:hover{color:var(--red);border-color:var(--red)}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font:12px/1.5 'IBM Plex Mono',monospace;color:var(--soft);padding:8px 0 0}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+.legend .k-ink{background:var(--ink);opacity:.6}
+.legend .k-red{background:var(--red)}
+.legend .k-ring{border:1.5px solid var(--red);width:9px;height:9px}
+.legend .k-hollow{border:1px solid var(--ink);width:7px;height:7px}
+
+/* guide */
+.guide{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 18px;align-items:start;margin:14px 0 0;padding:14px 0 12px;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--rule)}
+.guide .n{font:italic 400 26px/1 Newsreader,serif;color:var(--red);padding-top:2px;min-width:30px}
+.guide p{margin:0;font-size:18px;line-height:1.5;max-width:44em}
+.guide nav{display:flex;gap:16px;font:13px 'IBM Plex Mono',monospace;white-space:nowrap;padding-top:4px}
+.guide nav button{font:inherit;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
+.guide nav button:hover{color:var(--red)}
+.guide nav button[disabled]{opacity:.3;cursor:default}
+.guide[hidden]{display:none}
+@media (max-width:700px){.guide{grid-template-columns:auto minmax(0,1fr)}.guide nav{grid-column:1/-1}}
+
+/* timeline */
+.time{position:relative;margin-top:10px;padding-top:4px;border-top:1px solid var(--rule)}
+.time canvas{display:block;width:100%;height:64px}
+.time input[type=range]{position:absolute;left:0;right:0;bottom:0;width:100%;height:64px;margin:0;opacity:0;cursor:pointer}
+.time input[type=range]:focus-visible + .tfocus{outline:2px solid var(--red);outline-offset:2px}
+.tfocus{position:absolute;left:0;right:0;bottom:0;height:64px;pointer-events:none}
+.tlabel{display:flex;justify-content:space-between;font:11px 'IBM Plex Mono',monospace;color:var(--soft);padding-top:2px}
+
+/* readouts */
+.read{font-size:15px;line-height:1.45}
+.read h3{font:500 13px/1.3 'IBM Plex Mono',monospace;margin:0;padding:8px 0;border-bottom:1.5px solid var(--ink);display:flex;justify-content:space-between;gap:8px}
+.read h3 span{color:var(--soft);font-weight:400}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:8px 0 7px;border-bottom:1px solid var(--rule2);align-items:baseline}
+.row .l{color:var(--ink)}
+.row .l small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+.row .v{font:13px/1.3 'IBM Plex Mono',monospace;text-align:right;white-space:nowrap}
+.row .v .b{color:var(--soft)}
+.row .v .d{color:var(--red);font-weight:500}
+.row .v .ar{color:var(--soft);padding:0 3px}
+.row .v.only-b .d,.row .v.only-b .ar{display:none}
+.row .v.only-b .b{color:var(--ink)}
+.row .v.only-d .b,.row .v.only-d .ar{display:none}
+.row .v .chg{display:block;color:var(--soft);font-size:11px}
+.dots{margin:10px 0 0}
+.dots svg{display:block;width:100%;overflow:visible}
+.dots text{font:10px 'IBM Plex Mono',monospace;fill:var(--soft)}
+.note{font-size:13.5px;line-height:1.5;color:var(--soft);padding-left:10px;border-left:2px solid var(--rule);margin:12px 0}
+.note sup,.sec sup,.side sup{color:var(--red);font:500 11px 'IBM Plex Mono',monospace;line-height:0}
+
+/* sector panel, zoom list */
+.secpanel{position:absolute;left:0;top:0;width:290px;background:var(--paper);border:1px solid var(--ink);padding:10px 14px 8px;font-size:14px;line-height:1.4;z-index:2;box-shadow:4px 4px 0 var(--rule2);max-height:100%;overflow-y:auto;box-sizing:border-box}
+.secpanel h4{font-weight:400;font-size:22px;margin:0 0 6px}
+.secpanel table{width:100%;border-collapse:collapse;font:12px/1.35 'IBM Plex Mono',monospace}
+.secpanel td{padding:3px 0;border-bottom:1px solid var(--rule2)}
+.secpanel td+td{text-align:right}
+.secpanel p{margin:10px 0 4px;font-size:14px}
+.secpanel p.fine{font-size:12px;color:var(--soft);margin-top:8px}
+.sbar{display:grid;grid-template-columns:74px 1fr;gap:8px;align-items:center;font:11px 'IBM Plex Mono',monospace;color:var(--soft);margin:3px 0}
+.sbar div{display:flex;height:11px;background:var(--rule2)}
+.sbar i,.skey i{display:block;height:100%}
+.skey{display:flex;flex-wrap:wrap;gap:2px 12px;font:11px 'IBM Plex Mono',monospace;color:var(--soft);margin-top:6px}
+.skey i{display:inline-block;width:8px;height:8px;margin-right:4px}
+.g0{background:var(--red)}.g1{background:color-mix(in srgb,var(--red) 55%,var(--paper))}.g2{background:var(--ink)}
+.g3{background:var(--soft)}.g4{background:var(--slate)}.g5{background:var(--rule)}
+.zoomlist{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font:12px 'IBM Plex Mono',monospace;padding:8px 0 0}
+.zoomlist > span{color:var(--soft)}
+@media (max-width:700px){.secpanel{position:static;width:auto;margin-top:10px;box-shadow:none;max-height:none}}
+
+/* follow */
+.follow{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0 32px;padding:26px 0 30px;border-bottom:1px solid var(--rule);border-top:1px solid var(--rule);margin-top:20px}
+@media (max-width:900px){.follow{grid-template-columns:1fr}}
+.follow h2{font-weight:400;font-size:30px;line-height:1.1;letter-spacing:-.01em;margin:0 0 10px}
+.who{list-style:none;margin:0;padding:0;font-size:17px}
+.who li{border-top:1px solid var(--rule2)}
+.who button{font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;padding:6px 0;text-align:left;width:100%;display:flex;justify-content:space-between;gap:8px}
+.who button small{color:var(--soft);font:12px 'IBM Plex Mono',monospace;padding-top:4px}
+.who button:hover{color:var(--red)}
+.who button[aria-pressed="true"]{color:var(--red)}
+.who button{position:relative}
+.who button[aria-pressed="true"]::before{content:"→";position:absolute;left:-.95em;top:6px}
+.story{min-height:240px}
+.story h3{font-weight:400;font-size:26px;margin:0 0 4px;line-height:1.15}
+.story .sub{font:12px 'IBM Plex Mono',monospace;color:var(--soft);margin-bottom:14px}
+.story p{margin:0 0 14px;max-width:38em;font-size:19px}
+.story .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 24px;margin:6px 0 14px;border-top:1px solid var(--rule)}
+.story .fg{padding:8px 0;border-bottom:1px solid var(--rule2)}
+.story .fg span{display:block;font:11px 'IBM Plex Mono',monospace;color:var(--soft)}
+.story .fg b{font:500 18px 'IBM Plex Mono',monospace}
+.story .fg b.r{color:var(--red)}
+.story table{border-collapse:collapse;font:12.5px/1.4 'IBM Plex Mono',monospace;margin:4px 0 12px}
+.story td{padding:3px 16px 3px 0;border-bottom:1px solid var(--rule2)}
+.story td.r{text-align:right}
+.story .spark svg{display:block;width:100%;max-width:560px;height:90px;overflow:visible}
+.story .spark text{font:10px 'IBM Plex Mono',monospace;fill:var(--soft)}
+.story .empty{color:var(--soft);font-size:18px}
+
+/* sections */
+.sec{display:grid;grid-template-columns:120px minmax(0,640px) minmax(0,1fr);gap:0 40px;padding:52px 0;border-bottom:1px solid var(--rule)}
+.sec .no{font:500 13px 'IBM Plex Mono',monospace;color:var(--soft);padding-top:12px}
+.sec h2{font-weight:400;font-size:clamp(28px,3.4vw,38px);line-height:1.1;letter-spacing:-.015em;margin:0 0 20px}
+.sec p{margin:0 0 18px}
+.sec ul{margin:0 0 18px;padding-left:22px}
+.sec li{margin-bottom:8px}
+.side{font-size:15px;line-height:1.5;color:var(--soft);padding-top:64px}
+.side p{margin:0 0 16px;padding-left:12px;border-left:2px solid var(--rule)}
+@media (max-width:980px){.sec{grid-template-columns:1fr;gap:0}.sec .no{padding:0 0 8px}.side{padding-top:8px}}
+table.cmp{width:100%;border-collapse:collapse;font:13px/1.35 'IBM Plex Mono',monospace;margin:10px 0 18px}
+.cmp th{font-weight:500;text-align:right;padding:6px 0 6px 10px;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+.cmp th:first-child,.cmp td:first-child{text-align:left;padding-left:0}
+.cmp td{text-align:right;padding:7px 0 7px 10px;border-bottom:1px solid var(--rule2);white-space:nowrap}
+.cmp td:first-child{white-space:normal;font-family:Newsreader,serif;font-size:16px}
+.cmp tr.cur td{background:var(--hl)}
+.cmp .r{color:var(--red)}
+.cmpwrap{overflow-x:auto}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:22px 0 48px;font:12px 'IBM Plex Mono',monospace;color:var(--soft)}
+
+@media (max-width:700px){
+  body{font-size:18px}
+  .page{padding:0 14px}
+  .mast nav{width:100%}.mast nav a{margin:0 14px 0 0}
+  .open .dek{font-size:20px}
+  .controls{gap:8px 18px;font-size:12px}
+  .read .dots{display:none}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="mast">
+  <span>WE OWN EACH OTHER &nbsp;/&nbsp; a simulated society</span>
+  <nav><a href="https://weowneachother.surge.sh">home</a><a href="#map">the island</a><a href="#follow">follow someone</a><a href="#runs">six runs</a><a href="#costs">costs</a><a href="#method">method</a></nav>
+</div>
+
+<div class="open">
+  <div>
+    <h1>An island, run twice: once as it is, once where <i>every sale leaves a share behind.</i></h1>
+    <p class="dek">Tuvalu has 1,799 households, about 190 firms and a State paid mostly from abroad. Below, its economy runs for two years through the same simulator used for the DL design, and every week is shown twice.</p>
+    <p class="byline">Simulator: crates/dl-sim economia.rs &middot; data: Tuvalu census 2022, HIES 2022, IMF 2025 &middot; the six runs are described in the method section</p>
+  </div>
+  <aside>
+    <p>In DL, when two accounts trade they also swap a small slice of each other: 1% on the first trade between them, then 0.5% of each purchase. Every account then passes the income it declares on to whoever owns a piece of it, and so on down the graph.</p>
+    <p>Nothing here is a forecast. It is a calibrated toy economy. The money flows, the firms and who owns them are generated to match published totals, and the names of the people you can follow are invented.</p>
+  </aside>
+</div>
+
+<section id="map" aria-label="Simulated society map">
+<div class="guide" id="guide" role="region" aria-live="polite" aria-label="Guided introduction">
+  <div class="n" id="g-n">i.</div>
+  <p id="g-t"></p>
+  <nav><button id="g-prev" type="button">back</button><button id="g-next" type="button">next</button><button id="g-skip" type="button">skip the tour</button></nav>
+</div>
+
+<div class="fig">
+  <div>
+    <div class="controls" role="group" aria-label="Simulation controls">
+      <button class="play" id="play" type="button" aria-label="Play">&#9656; play</button>
+      <div class="ctl" role="group" aria-label="World"><span>world</span>
+        <button class="opt" data-world="base" type="button">without DL</button>
+        <button class="opt" data-world="dl" type="button">with DL</button>
+        <button class="opt" data-world="diff" type="button">difference</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Adoption"><span>adoption</span>
+        <button class="opt" data-adopt="full" type="button">everyone, day one</button>
+        <button class="opt" data-adopt="endo" type="button">grows from 10%</button>
+        <button class="opt" data-adopt="stall" type="button">stalls at 5%</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Default reserve"><span>reserve</span>
+        <button class="opt" data-res="r0" type="button">none</button>
+        <button class="opt" data-res="q27" type="button">50% + normal return</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Speed"><span>speed</span>
+        <button class="opt" data-speed="0.5" type="button">&frac12;&times;</button>
+        <button class="opt" data-speed="1" type="button">1&times;</button>
+        <button class="opt" data-speed="3" type="button">3&times;</button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv" role="img" aria-label="Map of the simulated society"></canvas>
+      <div class="tip" id="tip" role="status"></div>
+      <button class="zoomout" id="zoomout" type="button">&larr; whole island (Esc)</button>
+      <div class="loading" id="loading">decompressing the simulation&hellip;</div>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="k-ink"></i>money: wages, purchases, licences, imports</span>
+      <span><i class="k-red"></i>profit paid to whoever owns the firm</span>
+      <span><i class="k-ring"></i>a new trading pair swapping shares</span>
+      <span><i class="k-hollow"></i>household not yet using DL</span>
+    </div>
+    <div class="time">
+      <canvas id="tl" aria-hidden="true"></canvas>
+      <input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Week">
+      <div class="tfocus"></div>
+      <div class="tlabel"><span id="t-start">week 1</span><span id="t-now"></span><span id="t-end"></span></div>
+    </div>
+  </div>
+
+  <div class="read" id="read" aria-live="off">
+    <h3><span id="r-week">week 1</span><span id="r-mode">without DL &rarr; with DL</span></h3>
+    <div class="row"><div class="l">Income inequality<small>Gini of income per person, by household</small></div><div class="v" id="r-gini"></div></div>
+    <div class="row"><div class="l">Below the poverty line<small>half the median without DL</small></div><div class="v" id="r-pov"></div></div>
+    <div class="row"><div class="l">Median income<small>per person, A$ a year</small></div><div class="v" id="r-med"></div></div>
+    <div class="row"><div class="l">Income from owning things<small>share of all household income</small></div><div class="v" id="r-os"></div></div>
+    <div class="row"><div class="l">Who gets that income<small>Gini of ownership income, adults</small></div><div class="v" id="r-og"></div></div>
+    <div class="row"><div class="l">Who owns the firms<small>Gini of stakes valued at profit</small></div><div class="v" id="r-sg"></div></div>
+    <div class="row"><div class="l">Government revenue<small>A$ a year: licences, aid and its own share</small></div><div class="v" id="r-gov"></div></div>
+    <div class="row"><div class="l">Output<small>wages, profits and own production</small></div><div class="v" id="r-gdp"></div></div>
+    <div class="row"><div class="l">Using DL<small>adults / firms / State</small></div><div class="v" id="r-ad"></div></div>
+    <div class="row"><div class="l">Profit leaving the island through shares</div><div class="v" id="r-leak"></div></div>
+    <div class="dots" id="r-dots" aria-hidden="true"></div>
+    <p class="note" id="r-note"></p>
+  </div>
+</div>
+</section>
+
+<section class="follow" id="follow" aria-label="Follow someone">
+  <div>
+    <h2>Follow someone</h2>
+    <ul class="who" id="who"></ul>
+    <p class="note">Names are invented. Each person or firm is a real account in the run, picked by a rule. Mele, for example, is the employee of a local fishing firm in the poorest household that has one.</p>
+  </div>
+  <div class="story" id="story" aria-live="polite"><p class="empty">Pick someone on the left, or click a household or a firm on the map.</p></div>
+</section>
+
+<div class="narrow">
+<section class="sec" id="runs">
+  <div class="no">&sect;1</div>
+  <div>
+    <h2>Six runs, one island</h2>
+    <p>Every run uses the same households, firms and purchases. The difference is how many accounts use DL and whether the approved defaults are on: a 50% reserve of self-ownership and declaring profit minus a normal return on capital. These are the averages of the last month of year two.</p>
+    <div class="cmpwrap"><table class="cmp" id="cmp"><tbody><tr><td>loading&hellip;</td></tr></tbody></table></div>
+    <p class="note" id="cmp-note"></p>
+    <p>Two patterns hold across runs. When adoption takes off, inequality falls by roughly a third and the median person gains. When it stalls, almost nothing changes: DL does nothing for the people who are not in it. The approved defaults keep more profit with each firm's owner. That shrinks the effect but keeps most of it.</p>
+  </div>
+  <aside class="side">
+    <p>The first calibrated runs gave a Gini of 0.47 without DL and 0.36 with it, with the median up 20%.<sup>SIM_ECONOMIA §5</sup> Later calibration and a larger sweep gave 0.42 &rarr; 0.33 and poverty from 24% to 16&ndash;19%.<sup>§7</sup></p>
+    <p>Adoption has a tipping point: it ends near 100% or stays where it started. If the State pays wages through DL, the critical mass drops below 2%.<sup>§9</sup></p>
+  </aside>
+</section>
+
+<section class="sec" id="costs">
+  <div class="no">&sect;2</div>
+  <div>
+    <h2>What this costs, and what this map cannot show</h2>
+    <p>In this map, output is the same in both worlds, and that is by construction. The simulator here has no feedback from income to spending, investment or effort. So what you see is a change in <em>who</em> receives profit. Whether the economy grows or shrinks is a separate question.</p>
+    <p>A growth model answers part of it, over 20 years and with owners who respond to keeping less.<sup>ESTUDIO_CRECIMIENTO §9g</sup></p>
+    <ul>
+      <li>If owners don&rsquo;t work less when they keep less, DL costs about 0.1% of output over 20 years.</li>
+      <li>If they do (an assumed elasticity of 0.2, not estimated for island firms), the loss rises to 2&ndash;3.5%.</li>
+      <li>A 50% reserve, which leaves half of each firm with its owner, recovers about 40% of that loss and keeps about two thirds of the effect on inequality.</li>
+      <li>If investment also responds, leaving a normal return on capital out of declared profit lowers the 20-year loss from 8.6% to 2.1%.</li>
+    </ul>
+    <p>Those are the approved defaults you can switch on above. No design in those studies redistributes for free.<sup>SIM_ECONOMIA §14&ndash;16</sup> Per point of Gini, what DL with those defaults costs depends on how strongly owners feel it. If they feel it at half its rate, as they might a share that never arrives as a bill, it costs less than a dividend tax and about as much as a progressive income tax. Felt in full, it costs more than the income tax, and up to as much as the dividend tax. How owners react has not been measured, so the question stays open.<sup>ESTUDIO §9g, SIM_ECONOMIA §17</sup></p>
+    <p>DL does something none of those alternatives does. Nothing passes through a budget. Each share is created inside an ordinary trade, between the two parties to it.</p>
+  </div>
+  <aside class="side">
+    <p>Not modelled here: firms entering or leaving, prices, savings, credit, firms holding back cash, and any cost of adopting. Adoption is one-way.<sup>§9</sup></p>
+    <p>Hidden profit is modelled: 10% of firms hide half of theirs, and fines are ten times what was hidden.<sup>DESIGN §8c.5</sup> Freezing the flow of income to evaders is not modelled.</p>
+  </aside>
+</section>
+
+<section class="sec" id="method">
+  <div class="no">&sect;3</div>
+  <div>
+    <h2>How this was made</h2>
+    <p>The simulator is <span class="mono">economia.rs</span>, the same program used for SIM_ECONOMIA. It runs on the real DL state machine: every purchase between two DL accounts is a real <span class="mono">EXCHANGE</span>. Every week the model takes declared profit and passes it through the full ownership graph. Without DL, each firm's whole profit goes to its owner. With DL, a firm that hides profit, or doesn't use DL, still pays its owner directly.</p>
+    <p>For this page, the run writes a trace every week with the following:</p>
+    <ul>
+      <li>flows between household income tenths, the six sectors, the State and the outside world;</li>
+      <li>where each sector's profit ends up;</li>
+      <li>ownership summed by class;</li>
+      <li>a sample of new trading pairs;</li>
+      <li>the eleven accounts you can follow;</li>
+      <li>every fourth week, every household's income and a sampled slice of the graph.</li>
+    </ul>
+    <p>The six runs (three adoption paths, each with and without the approved defaults) ran together on one short-lived cloud machine. Each covers two years of the full population.</p>
+    <p>Some things are simplified on this page:</p>
+    <ul>
+      <li>Household tenths are fixed at the start, by income before profits.</li>
+      <li>Capital is estimated at 0.6 times annual sales to compute the normal return.</li>
+      <li>The self-ownership a firm keeps counts as its owner's income, or the State's for public firms.</li>
+      <li>A dot moving on the map stands for a fixed sum of money, so dots show proportions, not individual payments.</li>
+    </ul>
+  </div>
+  <aside class="side">
+    <p>Scenarios: <span class="mono">scenarios/sociedad/*.toml</span>. Trace: <span class="mono">economia &lt;file&gt; --trace</span>. Packing: <span class="mono">tools/trace2js.py</span>.</p>
+    <p>Approved defaults: a 50% reserve, and declaring profit minus r&middot;K.<sup>DESIGN &sect;3.4, Q27</sup></p>
+  </aside>
+</section>
+</div>
+
+<footer><span>We Own Each Other &middot; working draft, not a forecast</span><span><a href="https://weowneachother.surge.sh">back to the essay</a></span></footer>
+</div>
+
+<script src="society/data.js"></script>
+<script src="society/map.js"></script>
+<script src="society/app.js"></script>
+</body>
+</html>

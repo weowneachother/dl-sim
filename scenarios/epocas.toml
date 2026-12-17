@@ -1,0 +1,10 @@
+name = "epocas"
+seed = 13
+epochs = 20
+new_per_epoch = 300
+ba_m = 3
+p2p_per_node_epoch = 0.5
+x_min = 0.01
+dust_min = 10000
+attack_epoch = 10
+sybils = 3000

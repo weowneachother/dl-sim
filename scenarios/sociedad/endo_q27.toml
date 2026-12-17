@@ -1,0 +1,126 @@
+# Visor web/society.html: Tuvalu (copia de tuvalu.toml), 2 años, cuadro semanal. Adopción endo, reserva q27.
+# Correr con `economia scenarios/sociedad/endo_q27.toml --trace`.
+# Tuvalu (SIM_ECONOMIA.md, E1–E4), AUD/año. Fuente de cada valor: data/tuvalu/DATOS.md y tuvalu.json.
+# [EST] = estimación (no publicado). Meta sin DL: Gini HIES 2022 = 0.39 (IC 0.36–0.42).
+name = "sociedad_endo_q27"
+seed = 7
+days = 730
+sample_every = 7
+
+[pop]
+households = 1799            # Censo 2022
+household_size_mean = 6.0    # Censo 2022
+adults_share = 0.67          # [EST] 15+ años
+
+[ext]
+fishing = 38_100_000         # FMI Art. IV 2025, ejecución 2024
+dottv = 11_200_000
+trust_fund = 0               # TTF no repartió en 2024
+grants = 23_800_000
+remittances = 770_000        # BoP 2024
+remittance_household_share = 0.19  # HIES 2022
+
+[gov]
+employees = 1467             # Nominal Roll 2025-26
+wage_mean = 25_300           # [EST] Staffing 37.1M / 1467
+transfers = 2_000_000        # [EST]
+purchases = 20_000_000       # [EST] compras locales del gasto 101.3M
+
+[hh]
+consume_rate = 0.8           # [EST] gasto monetario 39.3M / ingreso ~49.5M
+purchases_per_adult_day = 0.6
+subsistence_per_capita = 370 # HIES 2022: producción propia ~8% del ingreso (H-hechos, LITERATURA_DESIGUALDAD.md)
+imputed_rent_per_capita = 650 # HIES 2022: renta imputada ~14% del ingreso
+owner_pool = 0.15
+
+# Empleo privado total 1380 (Censo 2022 − públicos, incluye empresas públicas). Salario privado: [EST], no publicado.
+# spend_share desde HIES 2022 Tabla 12, sin renta imputada.
+[[kinds]]
+kind = "almacen"             # alimentos, alcohol/kava, ropa, muebles, varios
+count = 60                   # [EST] no hay registro de comercios ni fusi
+employees = 400
+wage_mean = 9_000
+spend_share = 0.50
+gov_share = 0.1
+margin = 0.12
+import_share = 0.75          # [EST]
+popularity_sigma = 1.2
+
+[[kinds]]
+kind = "servicios"           # restaurantes, recreación, servicios personales
+count = 40
+employees = 250
+wage_mean = 10_000
+spend_share = 0.17
+gov_share = 0.2
+margin = 0.2
+import_share = 0.3
+
+[[kinds]]
+kind = "construccion"
+count = 15
+employees = 180
+wage_mean = 12_000
+spend_share = 0.05
+gov_share = 0.4
+margin = 0.15
+import_share = 0.5
+
+[[kinds]]
+kind = "transporte"
+count = 20
+employees = 70
+wage_mean = 10_000
+spend_share = 0.05
+gov_share = 0.05
+margin = 0.15
+import_share = 0.5
+
+[[kinds]]
+kind = "pesca_local"
+count = 50
+employees = 80
+wage_mean = 5_000
+spend_share = 0.08
+margin = 0.3
+import_share = 0.15
+
+[[kinds]]
+kind = "empresas_publicas"   # 8 SOE: NBT, DBT, TPL, TVBC, TMTI, NAFICOT, TEC, TTC (Fiscal Risk Report 2025)
+count = 8
+public = true
+employees = 400
+wage_mean = 18_000
+spend_share = 0.15           # electricidad, telecom, banca
+gov_share = 0.25
+margin = 0.1
+import_share = 0.4
+
+[dl]
+dust_min = 100_000           # θ = 0.1%: W ~42 entradas/cuenta en vez de ~800
+ext_margin = 0.1
+self_to_owner = true         # la autopropiedad del comercio es de su dueño (o del gobierno)
+reserve = 0.5                # Q27 aprobada: reserva por defecto 50% (§3.4)
+rk = 0.08                    # Q27: se declara utilidad − r·K
+capital_sales = 0.6          # [EST] K/ventas
+
+[attack]
+sybils = 20
+sybil_day = 90
+evaders = 0.1
+evade = 0.5
+report = 0.05
+
+[sweep]
+x_min = [0.01]
+x_ag = [0.005]
+
+[adopt]
+p0 = 0.1
+biz0 = 0.1
+gov = true
+pref = 1.0
+theta_min = 0.4
+theta_max = 0.8
+rich_resist = 0.3
+payroll_norm = true

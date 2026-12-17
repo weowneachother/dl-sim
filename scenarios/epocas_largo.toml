@@ -1,0 +1,10 @@
+name = "epocas_largo"
+seed = 13
+epochs = 80
+new_per_epoch = 100
+ba_m = 3
+p2p_per_node_epoch = 0.5
+x_min = 0.01
+dust_min = 10000
+attack_epoch = 10
+sybils = 3000
