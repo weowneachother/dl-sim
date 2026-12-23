@@ -31,6 +31,7 @@ from the timing columns. Full sweeps take from half an hour to many hours; start
 | Path | Contents |
 |---|---|
 | `crates/dl-core` | The consensus rules: exchange, ownership, reputation, income cascade, fines. Deterministic, integers only. |
+| `crates/dl-economy` | The model behind `economia` as a library: advances month by month, also in a browser. |
 | `crates/dl-sim` | Eight simulators that run on those rules. See [docs/MODELS.md](docs/MODELS.md). |
 | `scenarios/` | Inputs, one TOML file per experiment. |
 | `data/` | The published figures behind the Tuvalu and Samoa scenarios, with a source for each. |
