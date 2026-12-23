@@ -1,0 +1,15 @@
+[package]
+name = "dl-economy"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/weowneachother/dl-sim"
+publish = false
+
+# No operating system, clock or C code: this crate also builds for wasm32-unknown-unknown.
+[dependencies]
+dl-core = { version = "0.1.0", path = "../dl-core" }
+rand = { version = "0.9", default-features = false }
+rand_chacha = { version = "0.9", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.1.6"

@@ -36,6 +36,11 @@ progressive schedule (`cf_tax`), a share for employees (`cf_share`) and a consum
 Income does not feed back into spending, so total output is the same with and without DL **by construction**. Adoption
 can be total from day one or follow a threshold model (`[adopt]`). Add `--trace` to record a run for the viewer.
 
+The model is a library, `crates/dl-economy`. `Economy::new` reads a scenario, `advance_month` returns the incomes and
+indicators of that month, and between months you can change the slice (`set_slice`), lower the reserve
+(`lower_reserve`; the rules do not allow raising it) or take the government in or out (`set_government`). It builds for
+`wasm32-unknown-unknown`.
+
 ### `crecimiento`
 
 The same economy with behaviour: owners declare less, work less or invest less when they keep less; households save

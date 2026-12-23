@@ -12,3 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test --locked
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo build --locked -p dl-economy --target wasm32-unknown-unknown

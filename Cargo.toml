@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dl-core", "crates/dl-sim"]
+members = ["crates/dl-core", "crates/dl-economy", "crates/dl-sim"]
 
 # The tests run whole simulations: without optimisation they take minutes instead of seconds.
 [profile.dev]

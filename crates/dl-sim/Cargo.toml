@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 dl-core = { version = "0.1.0", path = "../dl-core" }
+dl-economy = { version = "0.1.0", path = "../dl-economy" }
 rand = "0.9"
 rand_chacha = "0.9"
 secp256k1 = { version = "0.30", features = ["global-context"] }
