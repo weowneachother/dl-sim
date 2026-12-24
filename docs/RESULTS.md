@@ -49,7 +49,9 @@ Tuvalu at full scale, one year, everyone in from day one, 48 runs (`tuvalu_sweep
   the critical mass is 10–20%, or under 2% if the State pays wages through DL. Adoption is free and irreversible in
   the model, which flatters it.
 - The indicators barely move with population ×3, ×10 and ×30.
-- **Known miss:** the poorest fifth gets 4.2% of income without DL. The published figure is 7.5%.
+- **Known miss:** the poorest fifth gets 4.2% of income without DL. The published figure is about 6% (HIES 2022). Until
+  December 2026 this page said 7.5%, which we could not find in the survey reports. The model counts households and the
+  survey counts people, so part of the gap may be the measure.
 
 In an earlier, uncalibrated shop model, giving shares in proportion to the value of each purchase *raised* inequality.
 The equalising force is the symmetric minimum per relationship: a shop has thousands, a person has a few.
