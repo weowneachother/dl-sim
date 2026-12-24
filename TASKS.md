@@ -3,9 +3,9 @@
 Say you are taking one (an issue, or [Telegram](https://t.me/weowneachother)) so two people do not do the same work.
 
 ### 1. Get the poorest fifth right — small to medium
-Without DL, the poorest 20% of simulated Tuvalu gets 4.2% of income; the published figure is 7.5%. Households with no
-employed adult are too poor.
-**Done when:** it is within one point of 7.5%, the Gini stays in 0.39–0.43, and each new parameter has a source or is
+Without DL, the poorest 20% of simulated Tuvalu gets 4.2% of income; the published figure is about 6% (HIES
+2022). Households with no employed adult are too poor.
+**Done when:** it is within one point of 6%, the Gini stays in 0.39–0.43, and each new parameter has a source or is
 marked `[EST]`.
 
 ### 2. Make the island playable — medium
