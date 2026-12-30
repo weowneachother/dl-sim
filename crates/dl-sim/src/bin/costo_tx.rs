@@ -38,7 +38,22 @@ fn with_portfolio(e: usize) -> State {
     s
 }
 
+const HELP: &str = r#"costo_tx — calibrate the cost of a transaction portfolio entry
+
+Usage: costo_tx
+
+Arguments:
+  (none)
+
+Writes:
+  runs/costo_tx/costo.csv
+
+Options:
+  -h, --help  Show this help and exit.
+"#;
+
 fn main() {
+    dl_sim::check_help(HELP);
     fs::create_dir_all("runs/costo_tx").unwrap();
     let mut out = fs::File::create("runs/costo_tx/costo.csv").unwrap();
     let sig = schnorr_us();

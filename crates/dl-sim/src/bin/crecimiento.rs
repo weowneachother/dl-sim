@@ -637,9 +637,25 @@ fn perceived(r: f64, th: f64) -> f64 {
     1.0 - th * (1.0 - r)
 }
 
+const HELP: &str = r#"crecimiento — growth and investment with behavioural response
+
+Usage: crecimiento <scenario.toml> [regime-filter]
+
+Arguments:
+  <scenario.toml>   Path to the TOML scenario file.
+  [regime-filter]   Only run variants whose name contains this text.
+
+Writes:
+  runs/<name>/<variant>.json
+
+Options:
+  -h, --help  Show this help and exit.
+"#;
+
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: crecimiento <scenario.toml>");
-    let mut sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
+    dl_sim::check_help(HELP);
+    let path = dl_sim::scenario_path(HELP);
+    let mut sc: Scenario = dl_sim::load_scenario(&path);
     let k = sc.pop.scale;
     if k != 1.0 {
         let n = |x: usize| ((x as f64 * k).round() as usize).max(1);

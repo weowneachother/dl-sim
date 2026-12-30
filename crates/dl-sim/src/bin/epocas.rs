@@ -166,9 +166,24 @@ fn run(sc: &Scenario, policy: &str, out: &mut fs::File) {
     println!("{policy} done");
 }
 
+const HELP: &str = r#"epocas — teleport s across epochs (Phase 3b, Q24)
+
+Usage: epocas <scenario.toml>
+
+Arguments:
+  <scenario.toml>  Path to the TOML scenario file.
+
+Writes:
+  runs/<name>/epocas.csv
+
+Options:
+  -h, --help  Show this help and exit.
+"#;
+
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: epocas <scenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
+    dl_sim::check_help(HELP);
+    let path = dl_sim::scenario_path(HELP);
+    let sc: Scenario = dl_sim::load_scenario(&path);
     let dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&dir).unwrap();
     let mut out = fs::File::create(dir.join("epocas.csv")).unwrap();

@@ -134,9 +134,25 @@ fn life(rng: &mut ChaCha8Rng, sc: &Scenario, s: &Seller, q: f64, e: f64, mode: &
     Outcome { income, sigma, proofs, rep: rep_sum / sc.epochs as f64 }
 }
 
+const HELP: &str = r#"sanciones — do the sanctions make evasion not worthwhile? (Phase 5, S9)
+
+Usage: sanciones <scenario.toml>
+
+Arguments:
+  <scenario.toml>  Path to the TOML scenario file.
+
+Writes:
+  runs/<name>/evasion.csv
+  runs/<name>/errores.csv
+
+Options:
+  -h, --help  Show this help and exit.
+"#;
+
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: sanciones <scenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
+    dl_sim::check_help(HELP);
+    let path = dl_sim::scenario_path(HELP);
+    let sc: Scenario = dl_sim::load_scenario(&path);
     let dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&dir).unwrap();
     let mut rng = ChaCha8Rng::seed_from_u64(sc.seed);

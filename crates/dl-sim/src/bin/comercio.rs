@@ -72,9 +72,24 @@ fn no_reserve() -> Vec<f64> {
     vec![0.0]
 }
 
+const HELP: &str = r#"comercio — commerce scenario: high-traffic businesses and people trading
+
+Usage: comercio <scenario.toml>
+
+Arguments:
+  <scenario.toml>  Path to the TOML scenario file.
+
+Writes:
+  runs/<name>/<mode>_xmin<X>_dust<theta>_res<R>_<basis>.csv
+
+Options:
+  -h, --help  Show this help and exit.
+"#;
+
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: comercio <scenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
+    dl_sim::check_help(HELP);
+    let path = dl_sim::scenario_path(HELP);
+    let sc: Scenario = dl_sim::load_scenario(&path);
     let out_dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&out_dir).unwrap();
     let mut jobs = Vec::new();

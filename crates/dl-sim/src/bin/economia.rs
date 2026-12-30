@@ -17,11 +17,36 @@ use std::{
 
 use dl_economy::{Economy, Metrics, Scenario};
 
+const HELP: &str = r#"economia — full economy: households, firms by sector, government and external sector
+
+Usage: economia <scenario.toml> [--trace]
+
+Arguments:
+  <scenario.toml>  Path to the TOML scenario file.
+
+Writes:
+  runs/<name>/xmin<X>_xag<Y>.json
+  runs/<name>/xmin<X>_xag<Y>.csv
+  With --trace, also <file>.trace.json next to each JSON output.
+
+Options:
+  --trace     Also write a compact trace (<file>.trace.json) for the viewer.
+  -h, --help  Show this help and exit.
+"#;
+
 fn main() {
+    dl_sim::check_help(HELP);
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let path = args.iter().find(|a| !a.starts_with("--")).expect("usage: economia <scenario.toml> [--trace]").clone();
+    let Some(path) = args.iter().find(|a| !a.starts_with("--")).cloned() else {
+        eprintln!("error: missing scenario file\n\n{HELP}");
+        std::process::exit(2);
+    };
     let trace = args.iter().any(|a| a == "--trace");
-    let sc = Scenario::from_toml(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
+    let text = dl_sim::scenario_or_exit(dl_sim::read_scenario(&path));
+    let sc = dl_sim::scenario_or_exit(
+        Scenario::from_toml(&text)
+            .map_err(|err| format!("invalid TOML in scenario '{path}': {err}")),
+    );
     let out_dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&out_dir).unwrap();
     let seeds = if sc.sweep.seeds.is_empty() { vec![sc.seed] } else { sc.sweep.seeds.clone() };

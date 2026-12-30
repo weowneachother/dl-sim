@@ -86,9 +86,26 @@ fn rep(s: &State, name: &str, w: &[u64], endorsed: bool) -> Vec<Rep> {
     reputation_with(s, t, endorsed)
 }
 
+const HELP: &str = r#"reputacion — S5 Sybil, S6 donation attack, S7 cost of reputation
+
+Usage: reputacion <scenario.toml>
+
+Arguments:
+  <scenario.toml>  Path to the TOML scenario file.
+
+Writes:
+  runs/<name>/sybil.csv
+  runs/<name>/donacion.csv
+  runs/<name>/costo.csv
+
+Options:
+  -h, --help  Show this help and exit.
+"#;
+
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: reputacion <scenario.toml>");
-    let sc: Scenario = toml::from_str(&fs::read_to_string(&path).expect("read scenario")).expect("valid TOML");
+    dl_sim::check_help(HELP);
+    let path = dl_sim::scenario_path(HELP);
+    let sc: Scenario = dl_sim::load_scenario(&path);
     let dir = PathBuf::from("runs").join(&sc.name);
     fs::create_dir_all(&dir).unwrap();
     let base = honest(&sc, sc.n, sc.p2p_per_node);
