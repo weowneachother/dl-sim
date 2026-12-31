@@ -286,6 +286,7 @@ impl Economy {
         let sc = &scenario;
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let mut s = State::new(Params { x_min: to_x(x_min), dust_min: sc.dl.dust_min, min_per_relation: true, reserve_max: U / 2 });
+        s.own_only = sc.dl.own_only;
         let x_ag = to_x(x_ag);
         // Accounts: 0 genesis, 1 government, 2..=6 external income sources, then one external supplier per sector. All
         // except genesis and the Sybils are born with the reserve of `dl.reserve` (§3.4).
@@ -871,7 +872,12 @@ impl Economy {
         let od = tr.as_ref().map(|t| cascade_od(s, profit, &t.src_of(s.len()), t.ns, sc.dl.max_hops));
         let kept = match (&od, &tr) {
             (Some(od), Some(t)) => od.chunks(t.ns).map(|c| c.iter().sum()).collect(),
-            _ => cascade_all(s, profit, sc.dl.max_hops),
+            _ => {
+                // When `people_keep` is set, non-firm accounts keep incoming payouts instead of cascading them on.
+                let mut stops = vec![sc.dl.people_keep; s.len()];
+                biz.iter().for_each(|b| stops[b.id as usize] = false);
+                cascade_all(s, profit, sc.dl.max_hops, &stops)
+            }
         };
         // Self-ownership of the firm: with `self_to_owner` it belongs to the owner (or to the government if
         // public).

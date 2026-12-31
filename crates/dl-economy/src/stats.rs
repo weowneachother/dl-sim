@@ -4,7 +4,8 @@ use dl_core::{State, U};
 
 /// Floating-point cascade distribution of all incomes at once: each account keeps its self-ownership and passes the
 /// rest to its owners according to `W[·][j]`, until what circulates is < 10⁻⁹ of the total or the hops run out.
-pub(crate) fn cascade_all(s: &State, income: &[f64], max_hops: usize) -> Vec<f64> {
+/// Accounts with `stops[i] == true` keep everything they receive from others instead of forwarding it.
+pub(crate) fn cascade_all(s: &State, income: &[f64], max_hops: usize, stops: &[bool]) -> Vec<f64> {
     let n = s.len();
     let mut kept = vec![0.0f64; n];
     let mut f: Vec<f64> = (0..n).map(|i| income.get(i).copied().unwrap_or(0.0)).collect();
@@ -23,7 +24,7 @@ pub(crate) fn cascade_all(s: &State, income: &[f64], max_hops: usize) -> Vec<f64
                     continue;
                 }
                 let share = fj * h.w as f64 / u;
-                if j as usize == i {
+                if j as usize == i || stops[i] {
                     kept[i] += share;
                 } else {
                     next[i] += share;
