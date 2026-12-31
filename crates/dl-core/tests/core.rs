@@ -406,3 +406,19 @@ proptest! {
         prop_assert!(debts.values().all(|&d| d > 0));
     }
 }
+
+/// With `own_only`, 0 exchanges with 1 and then 1 with 2: normally 2 gets a slice of 0; with `own_only` it does not.
+#[test]
+fn own_only_keeps_foreign_shares() {
+    for own_only in [false, true] {
+        let mut s = st(0, 3);
+        s.own_only = own_only;
+        s.exchange(0, 1, X_SCALE / 10, X_SCALE / 10).unwrap();
+        let before = s.holding(1, 0).w;
+        s.exchange(1, 2, X_SCALE / 10, X_SCALE / 10).unwrap();
+        assert_eq!(s.holding(2, 0).w == 0, own_only);
+        assert_eq!(s.holding(1, 0).w == before, own_only);
+        assert!(s.holding(2, 1).w > 0);
+        assert!(s.check_invariants().is_ok());
+    }
+}

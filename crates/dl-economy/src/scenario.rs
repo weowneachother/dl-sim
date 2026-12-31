@@ -207,6 +207,13 @@ pub struct Dl {
     /// 50% reserve it is ≥ half).
     #[serde(default)]
     pub self_to_owner: bool,
+    /// Ablation switch: when true, accounts trade only their own self-ownership and keep received shares in others.
+    #[serde(default)]
+    pub own_only: bool,
+    /// Ablation switch: when true, payouts reaching people, the government, or external accounts stop there instead
+    /// of cascading further (firms still distribute incoming payouts to their owners).
+    #[serde(default)]
+    pub people_keep: bool,
 }
 
 #[derive(Deserialize, Clone, Debug, Default)]

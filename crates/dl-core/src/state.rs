@@ -128,6 +128,9 @@ pub struct State {
     /// offences.
     pub slashed_ck: BTreeSet<(AccountId, u64)>,
     pub dirty: Dirty,
+    /// Ablation switch (off by default): when true, `exchange` trades only an account's own self-ownership;
+    /// received shares in other accounts stay with the holder.
+    pub own_only: bool,
 }
 
 impl State {
@@ -145,6 +148,7 @@ impl State {
             slashed: BTreeSet::new(),
             slashed_ck: BTreeSet::new(),
             dirty: Dirty::default(),
+            own_only: false,
         };
         let g = s.create_account();
         s.accounts[g as usize].activated = true;
@@ -242,8 +246,15 @@ impl State {
         // portion of `θ` (or 1 unit if θ = 0) of its largest free holding; if not, it stays owed. Both portfolios are
         // taken before the exchange.
         let dust = self.params.dust_min;
-        let ha = &self.accounts[a as usize].holdings;
-        let hb = &self.accounts[b as usize].holdings;
+        let mut ha = &self.accounts[a as usize].holdings;
+        let mut hb = &self.accounts[b as usize].holdings;
+        // When `own_only` is set, only self-ownership enters the exchange.
+        let (own_a, own_b);
+        if self.own_only {
+            own_a = only_self(ha, a);
+            own_b = only_self(hb, b);
+            (ha, hb) = (&own_a, &own_b);
+        }
         let out_a = if settles(ha, rel.owed[ia], dust) { take_fraction(ha, std::mem::take(&mut rel.owed[ia]), dust) } else { Vec::new() };
         let out_b = if settles(hb, rel.owed[ib], dust) { take_fraction(hb, std::mem::take(&mut rel.owed[ib]), dust) } else { Vec::new() };
         self.relations.insert(key, rel);
@@ -471,6 +482,11 @@ impl State {
             None => Ok(()),
         }
     }
+}
+
+/// Keeps only the account's self-ownership entry from its portfolio.
+fn only_self(holdings: &BTreeMap<AccountId, Holding>, id: AccountId) -> BTreeMap<AccountId, Holding> {
+    holdings.get(&id).map(|h| (id, *h)).into_iter().collect()
 }
 
 /// Is `x` enough to move at least one valid portion of the largest free holding?
